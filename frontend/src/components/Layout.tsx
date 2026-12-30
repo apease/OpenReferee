@@ -1,0 +1,45 @@
+import { NavLink, Outlet, useNavigate } from "react-router";
+import { useAuth } from "../auth";
+
+export function Layout() {
+  const { me, signOut } = useAuth();
+  const navigate = useNavigate();
+
+  return (
+    <>
+      <header className="topbar">
+        <NavLink to="/" className="brand">
+          OpenReferee
+        </NavLink>
+        {me && (
+          <nav aria-label="Main">
+            <NavLink to="/" end>
+              My venues
+            </NavLink>
+            {me.systemAdmin && (
+              <>
+                <NavLink to="/admin/venues">Venues</NavLink>
+                <NavLink to="/admin/users">Users</NavLink>
+                <NavLink to="/admin/audit">Audit log</NavLink>
+              </>
+            )}
+            <NavLink to="/account">{me.displayName}</NavLink>
+            <button
+              type="button"
+              className="link"
+              onClick={async () => {
+                await signOut();
+                navigate("/login");
+              }}
+            >
+              Sign out
+            </button>
+          </nav>
+        )}
+      </header>
+      <main>
+        <Outlet />
+      </main>
+    </>
+  );
+}

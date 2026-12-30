@@ -1,0 +1,5 @@
+openreferee:
+  bootstrap:
+    admin-email: admin@example.org
+    admin-password: admin-password-123
+    admin-name: Test Administrator

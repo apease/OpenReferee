@@ -1,0 +1,29 @@
+spring:
+  application:
+    name: openreferee
+  datasource:
+    url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/openreferee}
+    username: ${DATABASE_USER:openreferee}
+    password: ${DATABASE_PASSWORD:openreferee}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  mvc:
+    problemdetails:
+      enabled: true
+
+server:
+  servlet:
+    session:
+      timeout: 8h
+      cookie:
+        http-only: true
+        same-site: lax
+
+openreferee:
+  registration-open: true
+  bootstrap:
+    admin-email: ${OPENREFEREE_ADMIN_EMAIL:}
+    admin-password: ${OPENREFEREE_ADMIN_PASSWORD:}
+    admin-name: Administrator

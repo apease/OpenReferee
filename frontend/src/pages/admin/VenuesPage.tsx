@@ -1,0 +1,85 @@
+import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { Link } from "react-router";
+import { api, errorMessage, type Schemas } from "../../api/client";
+import { ErrorMessage } from "../../components/ErrorMessage";
+
+type Kind = Schemas["CreateVenueRequest"]["kind"];
+
+export function VenuesPage() {
+  const [venues, setVenues] = useState<Schemas["VenueDto"][]>([]);
+  const [form, setForm] = useState<{ slug: string; name: string; kind: Kind }>({ slug: "", name: "", kind: "JOURNAL" });
+  const [error, setError] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    const { data, error, response } = await api.GET("/api/venues");
+    if (data) setVenues(data);
+    else setError(errorMessage(error, response));
+  }, []);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  async function create(e: FormEvent) {
+    e.preventDefault();
+    setError(null);
+    const { data, error, response } = await api.POST("/api/venues", { body: form });
+    if (!data) {
+      setError(errorMessage(error, response));
+      return;
+    }
+    setForm({ slug: "", name: "", kind: "JOURNAL" });
+    await load();
+  }
+
+  return (
+    <section>
+      <h1>Venues</h1>
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Name</th>
+            <th scope="col">Slug</th>
+            <th scope="col">Type</th>
+            <th scope="col"></th>
+          </tr>
+        </thead>
+        <tbody>
+          {venues.map((v) => (
+            <tr key={v.id}>
+              <td>{v.name}</td>
+              <td>
+                <code>{v.slug}</code>
+              </td>
+              <td>{v.kind === "JOURNAL" ? "Journal" : "Conference"}</td>
+              <td>
+                <Link to={`/venues/${v.id}/people`}>People</Link>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+
+      <h2>Add a venue</h2>
+      <form onSubmit={create} className="inline">
+        <label>
+          Name
+          <input required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
+        </label>
+        <label>
+          Slug
+          <input required pattern={"[a-z0-9][a-z0-9\\-]{1,63}"} value={form.slug} onChange={(e) => setForm({ ...form, slug: e.target.value })} />
+        </label>
+        <label>
+          Type
+          <select value={form.kind} onChange={(e) => setForm({ ...form, kind: e.target.value as Kind })}>
+            <option value="JOURNAL">Journal</option>
+            <option value="CONFERENCE">Conference</option>
+          </select>
+        </label>
+        <button type="submit">Add venue</button>
+      </form>
+      <ErrorMessage message={error} />
+    </section>
+  );
+}

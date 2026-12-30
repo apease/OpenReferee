@@ -1,0 +1,142 @@
+package org.openreferee.venue;
+
+import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+import org.openreferee.audit.AuditAction;
+import org.openreferee.audit.AuditService;
+import org.openreferee.common.Errors;
+import org.openreferee.security.AccessService;
+import org.openreferee.security.AppUserPrincipal;
+import org.openreferee.user.AppUser;
+import org.openreferee.user.AppUserRepository;
+import org.openreferee.user.UserService;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/** Venues and the roles people hold in them. */
+@Service
+public class VenueService {
+
+    private final VenueRepository venues;
+    private final RoleAssignmentRepository roles;
+    private final AppUserRepository users;
+    private final UserService userService;
+    private final AccessService access;
+    private final AuditService audit;
+
+    public VenueService(
+            VenueRepository venues,
+            RoleAssignmentRepository roles,
+            AppUserRepository users,
+            UserService userService,
+            AccessService access,
+            AuditService audit) {
+        this.venues = venues;
+        this.roles = roles;
+        this.users = users;
+        this.userService = userService;
+        this.access = access;
+        this.audit = audit;
+    }
+
+    public Venue get(long venueId) {
+        return venues.findById(venueId).orElseThrow(() -> Errors.notFound("Venue"));
+    }
+
+    @Transactional
+    public Venue create(CreateVenueRequest req) {
+        access.requireAdmin();
+        if (venues.existsBySlug(req.slug())) {
+            throw Errors.conflict("A venue with this slug already exists");
+        }
+        Venue venue = venues.save(new Venue(req.slug(), req.name(), req.kind()));
+        audit.record(AuditAction.VENUE_CREATED, venue.getId(), "VENUE", venue.getId(),
+                Map.of("slug", venue.getSlug(), "kind", venue.getKind()));
+        return venue;
+    }
+
+    @Transactional
+    public Venue update(long venueId, UpdateVenueRequest req) {
+        access.requireAdmin();
+        Venue venue = get(venueId);
+        venue.setName(req.name());
+        audit.record(AuditAction.VENUE_UPDATED, venueId, "VENUE", venueId, Map.of("name", venue.getName()));
+        return venue;
+    }
+
+    /** Lists a venue's role holders. Editors of the venue and administrators may see them. */
+    @Transactional(readOnly = true)
+    public List<RoleAssignmentDto> listRoles(long venueId) {
+        get(venueId);
+        AppUserPrincipal actor = access.currentUser();
+        if (!actor.systemAdmin() && !access.hasVenueRole(actor.id(), venueId, VenueRole.EDITOR)) {
+            throw new AccessDeniedException("Not permitted in this venue");
+        }
+        List<RoleAssignment> assignments = roles.findByVenueIdOrderByRoleAscGrantedAtAsc(venueId);
+        Map<Long, AppUser> byId = users.findAllById(assignments.stream().map(RoleAssignment::getUserId).toList())
+                .stream()
+                .collect(Collectors.toMap(AppUser::getId, Function.identity()));
+        return assignments.stream().map(a -> toDto(a, byId.get(a.getUserId()))).toList();
+    }
+
+    /**
+     * Grants a role. Administrators may grant any role; editors may add reviewers to their venue.
+     */
+    @Transactional
+    public RoleAssignmentDto grant(long venueId, GrantRoleRequest req) {
+        get(venueId);
+        AppUserPrincipal actor = checkMayManage(venueId, req.role());
+        AppUser user = userService.getByEmail(req.email());
+        if (roles.existsByUserIdAndVenueIdAndRole(user.getId(), venueId, req.role())) {
+            throw Errors.conflict("The user already holds this role");
+        }
+        RoleAssignment assignment = roles.save(new RoleAssignment(user.getId(), venueId, req.role(), actor.id()));
+        audit.record(AuditAction.ROLE_GRANTED, venueId, "USER", user.getId(), Map.of("role", req.role()));
+        return toDto(assignment, user);
+    }
+
+    @Transactional
+    public void revoke(long venueId, long assignmentId) {
+        RoleAssignment assignment = roles.findById(assignmentId)
+                .filter(a -> a.getVenueId() == venueId)
+                .orElseThrow(() -> Errors.notFound("Role assignment"));
+        checkMayManage(venueId, assignment.getRole());
+        roles.delete(assignment);
+        audit.record(AuditAction.ROLE_REVOKED, venueId, "USER", assignment.getUserId(),
+                Map.of("role", assignment.getRole()));
+    }
+
+    /** Records that the current user may submit to the venue, if they do not already hold the role. */
+    @Transactional
+    public void ensureSubmitter(long venueId, long userId) {
+        if (!roles.existsByUserIdAndVenueIdAndRole(userId, venueId, VenueRole.SUBMITTER)) {
+            roles.save(new RoleAssignment(userId, venueId, VenueRole.SUBMITTER, null));
+            audit.record(AuditAction.ROLE_GRANTED, venueId, "USER", userId, Map.of("role", VenueRole.SUBMITTER));
+        }
+    }
+
+    private AppUserPrincipal checkMayManage(long venueId, VenueRole role) {
+        AppUserPrincipal actor = access.currentUser();
+        if (actor.systemAdmin()) {
+            return actor;
+        }
+        if (role == VenueRole.REVIEWER && access.hasVenueRole(actor.id(), venueId, VenueRole.EDITOR)) {
+            return actor;
+        }
+        throw new AccessDeniedException("Not permitted to manage this role");
+    }
+
+    private static RoleAssignmentDto toDto(RoleAssignment a, AppUser user) {
+        return new RoleAssignmentDto(
+                a.getId(),
+                a.getUserId(),
+                user == null ? null : user.getEmail(),
+                user == null ? null : user.getDisplayName(),
+                a.getVenueId(),
+                a.getRole(),
+                a.getGrantedAt());
+    }
+}

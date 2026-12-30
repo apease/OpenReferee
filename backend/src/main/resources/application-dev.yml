@@ -1,0 +1,6 @@
+# Local development only. Activate with SPRING_PROFILES_ACTIVE=dev.
+openreferee:
+  bootstrap:
+    admin-email: admin@example.org
+    admin-password: dev-admin-password-change-me
+    admin-name: Development Administrator

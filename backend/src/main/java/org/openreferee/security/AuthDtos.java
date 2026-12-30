@@ -1,0 +1,30 @@
+package org.openreferee.security;
+
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
+import java.util.List;
+import org.openreferee.venue.VenueKind;
+import org.openreferee.venue.VenueRole;
+
+/** Request and response bodies for the authentication endpoints. */
+public final class AuthDtos {
+
+    private AuthDtos() {}
+
+    public record LoginRequest(@NotBlank String email, @NotBlank String password) {}
+
+    public record RegisterRequest(
+            @NotBlank @Email @Size(max = 320) String email,
+            @NotBlank @Size(max = 200) String displayName,
+            @NotBlank String password) {}
+
+    public record ChangePasswordRequest(@NotBlank String currentPassword, @NotBlank String newPassword) {}
+
+    public record CsrfTokenDto(String headerName, String token) {}
+
+    public record VenueRoleDto(long venueId, String venueSlug, String venueName, VenueKind venueKind, VenueRole role) {}
+
+    /** The signed-in user and every venue role they hold. */
+    public record MeDto(long id, String email, String displayName, boolean systemAdmin, List<VenueRoleDto> roles) {}
+}

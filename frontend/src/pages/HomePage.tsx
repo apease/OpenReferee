@@ -1,0 +1,46 @@
+import { Link } from "react-router";
+import { useAuth } from "../auth";
+
+const ROLE_LABELS = { EDITOR: "Editor", REVIEWER: "Reviewer", SUBMITTER: "Submitter" } as const;
+
+export function HomePage() {
+  const { me } = useAuth();
+  if (!me) return null;
+
+  const venues = new Map<number, { name: string; kind: string; roles: (keyof typeof ROLE_LABELS)[] }>();
+  for (const r of me.roles) {
+    const v = venues.get(r.venueId) ?? { name: r.venueName, kind: r.venueKind, roles: [] };
+    v.roles.push(r.role);
+    venues.set(r.venueId, v);
+  }
+
+  return (
+    <section>
+      <h1>My venues</h1>
+      {venues.size === 0 ? (
+        <p>You do not hold a role in any journal or conference yet.</p>
+      ) : (
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Venue</th>
+              <th scope="col">Type</th>
+              <th scope="col">Your roles</th>
+              <th scope="col"></th>
+            </tr>
+          </thead>
+          <tbody>
+            {[...venues.entries()].map(([id, v]) => (
+              <tr key={id}>
+                <td>{v.name}</td>
+                <td>{v.kind === "JOURNAL" ? "Journal" : "Conference"}</td>
+                <td>{v.roles.map((r) => ROLE_LABELS[r]).join(", ")}</td>
+                <td>{(me.systemAdmin || v.roles.includes("EDITOR")) && <Link to={`/venues/${id}/people`}>People</Link>}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </section>
+  );
+}
