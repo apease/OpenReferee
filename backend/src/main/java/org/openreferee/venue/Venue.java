@@ -24,6 +24,12 @@ public class Venue {
     @Enumerated(EnumType.STRING)
     private VenueKind kind;
 
+    private String description = "";
+
+    @Enumerated(EnumType.STRING)
+    private VenueAnonymity anonymity = VenueAnonymity.DOUBLE_BLIND;
+
+    private boolean submissionsOpen;
     private Instant createdAt;
 
     protected Venue() {}
@@ -53,6 +59,30 @@ public class Venue {
 
     public VenueKind getKind() {
         return kind;
+    }
+
+    public String getDescription() {
+        return description;
+    }
+
+    public void setDescription(String description) {
+        this.description = description.strip();
+    }
+
+    public VenueAnonymity getAnonymity() {
+        return anonymity;
+    }
+
+    public void setAnonymity(VenueAnonymity anonymity) {
+        this.anonymity = anonymity;
+    }
+
+    public boolean isSubmissionsOpen() {
+        return submissionsOpen;
+    }
+
+    public void setSubmissionsOpen(boolean submissionsOpen) {
+        this.submissionsOpen = submissionsOpen;
     }
 
     public Instant getCreatedAt() {

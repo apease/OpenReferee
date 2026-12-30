@@ -18,7 +18,10 @@ export function HomePage() {
     <section>
       <h1>My venues</h1>
       {venues.size === 0 ? (
-        <p>You do not hold a role in any journal or conference yet.</p>
+        <p>
+          You do not hold a role in any journal or conference yet. <Link to="/submit">Submit a paper</Link> to get
+          started.
+        </p>
       ) : (
         <table>
           <thead>
@@ -35,7 +38,15 @@ export function HomePage() {
                 <td>{v.name}</td>
                 <td>{v.kind === "JOURNAL" ? "Journal" : "Conference"}</td>
                 <td>{v.roles.map((r) => ROLE_LABELS[r]).join(", ")}</td>
-                <td>{(me.systemAdmin || v.roles.includes("EDITOR")) && <Link to={`/venues/${id}/people`}>People</Link>}</td>
+                <td>
+                  {(me.systemAdmin || v.roles.includes("EDITOR")) && (
+                    <>
+                      <Link to={`/venues/${id}/submissions`}>Submissions</Link> &middot;{" "}
+                      <Link to={`/venues/${id}/settings`}>Settings</Link> &middot;{" "}
+                      <Link to={`/venues/${id}/people`}>People</Link>
+                    </>
+                  )}
+                </td>
               </tr>
             ))}
           </tbody>

@@ -4,6 +4,22 @@
  */
 
 export interface paths {
+    "/api/submissions/{submissionId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getSubmission"];
+        put: operations["updateSubmission"];
+        post?: never;
+        delete: operations["deleteSubmission"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/venues": {
         parameters: {
             query?: never;
@@ -20,6 +36,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/venues/{venueId}/submissions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listVenueSubmissions"];
+        put?: never;
+        post: operations["createSubmission"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/venues/{venueId}/roles": {
         parameters: {
             query?: never;
@@ -30,6 +62,54 @@ export interface paths {
         get: operations["listVenueRoles"];
         put?: never;
         post: operations["grantVenueRole"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/submissions/{submissionId}/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["submitSubmission"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/submissions/{submissionId}/screening": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["startScreening"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/submissions/{submissionId}/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["uploadSubmissionFile"];
         delete?: never;
         options?: never;
         head?: never;
@@ -148,6 +228,38 @@ export interface paths {
         patch: operations["updateUser"];
         trace?: never;
     };
+    "/api/submissions/{submissionId}/versions/{versionNo}/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["downloadSubmissionFile"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/submissions/mine": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listMySubmissions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/auth/me": {
         parameters: {
             query?: never;
@@ -216,11 +328,66 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
-        CreateVenueRequest: {
-            slug: string;
+        AuthorInput: {
             name: string;
+            /** Format: email */
+            email?: string;
+            affiliation?: string;
+            corresponding?: boolean;
+        };
+        SubmissionRequest: {
+            title: string;
+            abstractText?: string;
+            keywords?: string[];
+            authors: components["schemas"]["AuthorInput"][];
+        };
+        AuthorDto: {
+            name: string;
+            email: string | null;
+            affiliation: string;
+            corresponding: boolean;
+        };
+        PaperVersionDto: {
+            /** Format: int32 */
+            versionNo: number;
+            title: string;
+            abstractText: string;
+            keywords: string[];
+            fileName: string | null;
+            /** Format: int64 */
+            fileSize: number | null;
+            fileSha256: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            submittedAt: string | null;
+        };
+        SubmissionDto: {
+            /** Format: int64 */
+            id: number;
+            venue: components["schemas"]["VenueDto"];
             /** @enum {string} */
-            kind: "JOURNAL" | "CONFERENCE";
+            status: "DRAFT" | "SUBMITTED" | "SCREENING" | "UNDER_REVIEW" | "DECISION" | "ACCEPTED" | "REJECTED" | "REVISION_REQUESTED";
+            /** Format: int32 */
+            currentVersion: number;
+            /** Format: int64 */
+            submitterId: number;
+            submitterName: string;
+            submitterEmail: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            submittedAt: string | null;
+            authors: components["schemas"]["AuthorDto"][];
+            versions: components["schemas"]["PaperVersionDto"][];
+            permissions: components["schemas"]["SubmissionPermissionsDto"];
+        };
+        SubmissionPermissionsDto: {
+            editContent: boolean;
+            uploadFile: boolean;
+            submit: boolean;
+            delete: boolean;
+            startScreening: boolean;
         };
         VenueDto: {
             /** Format: int64 */
@@ -229,8 +396,22 @@ export interface components {
             name: string;
             /** @enum {string} */
             kind: "JOURNAL" | "CONFERENCE";
+            description: string;
+            /** @enum {string} */
+            anonymity: "DOUBLE_BLIND" | "SINGLE_BLIND" | "OPEN";
+            submissionsOpen: boolean;
             /** Format: date-time */
             createdAt: string;
+        };
+        CreateVenueRequest: {
+            slug: string;
+            name: string;
+            /** @enum {string} */
+            kind: "JOURNAL" | "CONFERENCE";
+            description?: string;
+            /** @enum {string} */
+            anonymity?: "DOUBLE_BLIND" | "SINGLE_BLIND" | "OPEN";
+            submissionsOpen?: boolean;
         };
         GrantRoleRequest: {
             /** Format: email */
@@ -302,13 +483,35 @@ export interface components {
             systemAdmin?: boolean;
         };
         UpdateVenueRequest: {
-            name: string;
+            name?: string;
+            description?: string;
+            /** @enum {string} */
+            anonymity?: "DOUBLE_BLIND" | "SINGLE_BLIND" | "OPEN";
+            submissionsOpen?: boolean;
         };
         UpdateUserRequest: {
             displayName?: string;
             enabled?: boolean;
             systemAdmin?: boolean;
             password?: string;
+        };
+        SubmissionSummaryDto: {
+            /** Format: int64 */
+            id: number;
+            /** Format: int64 */
+            venueId: number;
+            venueName: string;
+            title: string;
+            /** @enum {string} */
+            status: "DRAFT" | "SUBMITTED" | "SCREENING" | "UNDER_REVIEW" | "DECISION" | "ACCEPTED" | "REJECTED" | "REVISION_REQUESTED";
+            /** Format: int32 */
+            currentVersion: number;
+            submitterName: string;
+            authorNames: string[];
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            submittedAt: string | null;
         };
         CsrfTokenDto: {
             headerName: string;
@@ -332,7 +535,7 @@ export interface components {
             actorId: number | null;
             actorEmail: string | null;
             /** @enum {string} */
-            action: "BOOTSTRAP_ADMIN" | "LOGIN" | "LOGIN_FAILED" | "LOGOUT" | "USER_REGISTERED" | "USER_CREATED" | "USER_UPDATED" | "PASSWORD_CHANGED" | "VENUE_CREATED" | "VENUE_UPDATED" | "ROLE_GRANTED" | "ROLE_REVOKED" | "ADMIN_OVERRIDE";
+            action: "BOOTSTRAP_ADMIN" | "LOGIN" | "LOGIN_FAILED" | "LOGOUT" | "USER_REGISTERED" | "USER_CREATED" | "USER_UPDATED" | "PASSWORD_CHANGED" | "VENUE_CREATED" | "VENUE_UPDATED" | "ROLE_GRANTED" | "ROLE_REVOKED" | "SUBMISSION_CREATED" | "SUBMISSION_UPDATED" | "SUBMISSION_DELETED" | "SUBMISSION_SUBMITTED" | "SUBMISSION_STATUS_CHANGED" | "FILE_UPLOADED" | "FILE_REJECTED" | "FILE_DOWNLOADED" | "ADMIN_OVERRIDE";
             /** Format: int64 */
             venueId: number | null;
             targetType: string | null;
@@ -362,6 +565,74 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    getSubmission: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                submissionId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SubmissionDto"];
+                };
+            };
+        };
+    };
+    updateSubmission: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                submissionId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SubmissionRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SubmissionDto"];
+                };
+            };
+        };
+    };
+    deleteSubmission: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                submissionId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     listVenues: {
         parameters: {
             query?: never;
@@ -402,6 +673,56 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["VenueDto"];
+                };
+            };
+        };
+    };
+    listVenueSubmissions: {
+        parameters: {
+            query?: {
+                status?: "DRAFT" | "SUBMITTED" | "SCREENING" | "UNDER_REVIEW" | "DECISION" | "ACCEPTED" | "REJECTED" | "REVISION_REQUESTED";
+            };
+            header?: never;
+            path: {
+                venueId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SubmissionSummaryDto"][];
+                };
+            };
+        };
+    };
+    createSubmission: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                venueId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SubmissionRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SubmissionDto"];
                 };
             };
         };
@@ -450,6 +771,79 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["RoleAssignmentDto"];
+                };
+            };
+        };
+    };
+    submitSubmission: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                submissionId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SubmissionDto"];
+                };
+            };
+        };
+    };
+    startScreening: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                submissionId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SubmissionDto"];
+                };
+            };
+        };
+    };
+    uploadSubmissionFile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                submissionId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SubmissionDto"];
                 };
             };
         };
@@ -664,6 +1058,49 @@ export interface operations {
             };
         };
     };
+    downloadSubmissionFile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                submissionId: number;
+                versionNo: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                };
+            };
+        };
+    };
+    listMySubmissions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SubmissionSummaryDto"][];
+                };
+            };
+        };
+    };
     getMe: {
         parameters: {
             query?: never;
@@ -707,7 +1144,7 @@ export interface operations {
     listAuditEvents: {
         parameters: {
             query?: {
-                action?: "BOOTSTRAP_ADMIN" | "LOGIN" | "LOGIN_FAILED" | "LOGOUT" | "USER_REGISTERED" | "USER_CREATED" | "USER_UPDATED" | "PASSWORD_CHANGED" | "VENUE_CREATED" | "VENUE_UPDATED" | "ROLE_GRANTED" | "ROLE_REVOKED" | "ADMIN_OVERRIDE";
+                action?: "BOOTSTRAP_ADMIN" | "LOGIN" | "LOGIN_FAILED" | "LOGOUT" | "USER_REGISTERED" | "USER_CREATED" | "USER_UPDATED" | "PASSWORD_CHANGED" | "VENUE_CREATED" | "VENUE_UPDATED" | "ROLE_GRANTED" | "ROLE_REVOKED" | "SUBMISSION_CREATED" | "SUBMISSION_UPDATED" | "SUBMISSION_DELETED" | "SUBMISSION_SUBMITTED" | "SUBMISSION_STATUS_CHANGED" | "FILE_UPLOADED" | "FILE_REJECTED" | "FILE_DOWNLOADED" | "ADMIN_OVERRIDE";
                 actorId?: number;
                 venueId?: number;
                 adminOverride?: boolean;

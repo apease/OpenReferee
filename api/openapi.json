@@ -9,6 +9,86 @@
     "description" : "Generated server url"
   } ],
   "paths" : {
+    "/api/submissions/{submissionId}" : {
+      "get" : {
+        "tags" : [ "submission-controller" ],
+        "operationId" : "getSubmission",
+        "parameters" : [ {
+          "name" : "submissionId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SubmissionDto"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put" : {
+        "tags" : [ "submission-controller" ],
+        "operationId" : "updateSubmission",
+        "parameters" : [ {
+          "name" : "submissionId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SubmissionRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SubmissionDto"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete" : {
+        "tags" : [ "submission-controller" ],
+        "operationId" : "deleteSubmission",
+        "parameters" : [ {
+          "name" : "submissionId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      }
+    },
     "/api/venues" : {
       "get" : {
         "tags" : [ "venue-controller" ],
@@ -49,6 +129,79 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/VenueDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/venues/{venueId}/submissions" : {
+      "get" : {
+        "tags" : [ "submission-controller" ],
+        "operationId" : "listVenueSubmissions",
+        "parameters" : [ {
+          "name" : "venueId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "name" : "status",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "DRAFT", "SUBMITTED", "SCREENING", "UNDER_REVIEW", "DECISION", "ACCEPTED", "REJECTED", "REVISION_REQUESTED" ]
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/SubmissionSummaryDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "submission-controller" ],
+        "operationId" : "createSubmission",
+        "parameters" : [ {
+          "name" : "venueId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SubmissionRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SubmissionDto"
                 }
               }
             }
@@ -114,6 +267,103 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/RoleAssignmentDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/submissions/{submissionId}/submit" : {
+      "post" : {
+        "tags" : [ "submission-controller" ],
+        "operationId" : "submitSubmission",
+        "parameters" : [ {
+          "name" : "submissionId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SubmissionDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/submissions/{submissionId}/screening" : {
+      "post" : {
+        "tags" : [ "submission-controller" ],
+        "operationId" : "startScreening",
+        "parameters" : [ {
+          "name" : "submissionId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SubmissionDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/submissions/{submissionId}/file" : {
+      "post" : {
+        "tags" : [ "submission-controller" ],
+        "operationId" : "uploadSubmissionFile",
+        "parameters" : [ {
+          "name" : "submissionId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "multipart/form-data" : {
+              "schema" : {
+                "type" : "object",
+                "properties" : {
+                  "file" : {
+                    "type" : "string",
+                    "format" : "binary"
+                  }
+                },
+                "required" : [ "file" ]
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SubmissionDto"
                 }
               }
             }
@@ -379,6 +629,63 @@
         }
       }
     },
+    "/api/submissions/{submissionId}/versions/{versionNo}/file" : {
+      "get" : {
+        "tags" : [ "submission-controller" ],
+        "operationId" : "downloadSubmissionFile",
+        "parameters" : [ {
+          "name" : "submissionId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "name" : "versionNo",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/pdf" : {
+                "schema" : {
+                  "type" : "string",
+                  "format" : "binary"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/submissions/mine" : {
+      "get" : {
+        "tags" : [ "submission-controller" ],
+        "operationId" : "listMySubmissions",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/SubmissionSummaryDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/auth/me" : {
       "get" : {
         "tags" : [ "auth-controller" ],
@@ -425,7 +732,7 @@
           "required" : false,
           "schema" : {
             "type" : "string",
-            "enum" : [ "BOOTSTRAP_ADMIN", "LOGIN", "LOGIN_FAILED", "LOGOUT", "USER_REGISTERED", "USER_CREATED", "USER_UPDATED", "PASSWORD_CHANGED", "VENUE_CREATED", "VENUE_UPDATED", "ROLE_GRANTED", "ROLE_REVOKED", "ADMIN_OVERRIDE" ]
+            "enum" : [ "BOOTSTRAP_ADMIN", "LOGIN", "LOGIN_FAILED", "LOGOUT", "USER_REGISTERED", "USER_CREATED", "USER_UPDATED", "PASSWORD_CHANGED", "VENUE_CREATED", "VENUE_UPDATED", "ROLE_GRANTED", "ROLE_REVOKED", "SUBMISSION_CREATED", "SUBMISSION_UPDATED", "SUBMISSION_DELETED", "SUBMISSION_SUBMITTED", "SUBMISSION_STATUS_CHANGED", "FILE_UPLOADED", "FILE_REJECTED", "FILE_DOWNLOADED", "ADMIN_OVERRIDE" ]
           }
         }, {
           "name" : "actorId",
@@ -530,25 +837,197 @@
   },
   "components" : {
     "schemas" : {
-      "CreateVenueRequest" : {
+      "AuthorInput" : {
         "type" : "object",
         "properties" : {
-          "slug" : {
-            "type" : "string",
-            "minLength" : 1,
-            "pattern" : "^[a-z0-9][a-z0-9-]{1,63}$"
-          },
           "name" : {
             "type" : "string",
             "maxLength" : 300,
             "minLength" : 0
           },
-          "kind" : {
+          "email" : {
             "type" : "string",
-            "enum" : [ "JOURNAL", "CONFERENCE" ]
+            "format" : "email",
+            "maxLength" : 320,
+            "minLength" : 0
+          },
+          "affiliation" : {
+            "type" : "string",
+            "maxLength" : 500,
+            "minLength" : 0
+          },
+          "corresponding" : {
+            "type" : "boolean"
           }
         },
-        "required" : [ "kind", "name", "slug" ]
+        "required" : [ "name" ]
+      },
+      "SubmissionRequest" : {
+        "type" : "object",
+        "properties" : {
+          "title" : {
+            "type" : "string",
+            "maxLength" : 500,
+            "minLength" : 0
+          },
+          "abstractText" : {
+            "type" : "string",
+            "maxLength" : 10000,
+            "minLength" : 0
+          },
+          "keywords" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "maxLength" : 100,
+              "minLength" : 0
+            },
+            "maxItems" : 20,
+            "minItems" : 0
+          },
+          "authors" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/AuthorInput"
+            },
+            "maxItems" : 50,
+            "minItems" : 0
+          }
+        },
+        "required" : [ "authors", "title" ]
+      },
+      "AuthorDto" : {
+        "type" : "object",
+        "properties" : {
+          "name" : {
+            "type" : "string"
+          },
+          "email" : {
+            "type" : [ "string", "null" ]
+          },
+          "affiliation" : {
+            "type" : "string"
+          },
+          "corresponding" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "affiliation", "corresponding", "email", "name" ]
+      },
+      "PaperVersionDto" : {
+        "type" : "object",
+        "properties" : {
+          "versionNo" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "abstractText" : {
+            "type" : "string"
+          },
+          "keywords" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "fileName" : {
+            "type" : [ "string", "null" ]
+          },
+          "fileSize" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int64"
+          },
+          "fileSha256" : {
+            "type" : [ "string", "null" ]
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "submittedAt" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time"
+          }
+        },
+        "required" : [ "abstractText", "createdAt", "fileName", "fileSha256", "fileSize", "keywords", "submittedAt", "title", "versionNo" ]
+      },
+      "SubmissionDto" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "venue" : {
+            "$ref" : "#/components/schemas/VenueDto"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "DRAFT", "SUBMITTED", "SCREENING", "UNDER_REVIEW", "DECISION", "ACCEPTED", "REJECTED", "REVISION_REQUESTED" ]
+          },
+          "currentVersion" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "submitterId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "submitterName" : {
+            "type" : "string"
+          },
+          "submitterEmail" : {
+            "type" : "string"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "submittedAt" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time"
+          },
+          "authors" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/AuthorDto"
+            }
+          },
+          "versions" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PaperVersionDto"
+            }
+          },
+          "permissions" : {
+            "$ref" : "#/components/schemas/SubmissionPermissionsDto"
+          }
+        },
+        "required" : [ "authors", "createdAt", "currentVersion", "id", "permissions", "status", "submittedAt", "submitterEmail", "submitterId", "submitterName", "venue", "versions" ]
+      },
+      "SubmissionPermissionsDto" : {
+        "type" : "object",
+        "properties" : {
+          "editContent" : {
+            "type" : "boolean"
+          },
+          "uploadFile" : {
+            "type" : "boolean"
+          },
+          "submit" : {
+            "type" : "boolean"
+          },
+          "delete" : {
+            "type" : "boolean"
+          },
+          "startScreening" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "delete", "editContent", "startScreening", "submit", "uploadFile" ]
       },
       "VenueDto" : {
         "type" : "object",
@@ -567,12 +1046,54 @@
             "type" : "string",
             "enum" : [ "JOURNAL", "CONFERENCE" ]
           },
+          "description" : {
+            "type" : "string"
+          },
+          "anonymity" : {
+            "type" : "string",
+            "enum" : [ "DOUBLE_BLIND", "SINGLE_BLIND", "OPEN" ]
+          },
+          "submissionsOpen" : {
+            "type" : "boolean"
+          },
           "createdAt" : {
             "type" : "string",
             "format" : "date-time"
           }
         },
-        "required" : [ "createdAt", "id", "kind", "name", "slug" ]
+        "required" : [ "anonymity", "createdAt", "description", "id", "kind", "name", "slug", "submissionsOpen" ]
+      },
+      "CreateVenueRequest" : {
+        "type" : "object",
+        "properties" : {
+          "slug" : {
+            "type" : "string",
+            "minLength" : 1,
+            "pattern" : "^[a-z0-9][a-z0-9-]{1,63}$"
+          },
+          "name" : {
+            "type" : "string",
+            "maxLength" : 300,
+            "minLength" : 0
+          },
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "JOURNAL", "CONFERENCE" ]
+          },
+          "description" : {
+            "type" : "string",
+            "maxLength" : 10000,
+            "minLength" : 0
+          },
+          "anonymity" : {
+            "type" : "string",
+            "enum" : [ "DOUBLE_BLIND", "SINGLE_BLIND", "OPEN" ]
+          },
+          "submissionsOpen" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "kind", "name", "slug" ]
       },
       "GrantRoleRequest" : {
         "type" : "object",
@@ -775,10 +1296,21 @@
           "name" : {
             "type" : "string",
             "maxLength" : 300,
+            "minLength" : 1
+          },
+          "description" : {
+            "type" : "string",
+            "maxLength" : 10000,
             "minLength" : 0
+          },
+          "anonymity" : {
+            "type" : "string",
+            "enum" : [ "DOUBLE_BLIND", "SINGLE_BLIND", "OPEN" ]
+          },
+          "submissionsOpen" : {
+            "type" : "boolean"
           }
-        },
-        "required" : [ "name" ]
+        }
       },
       "UpdateUserRequest" : {
         "type" : "object",
@@ -798,6 +1330,51 @@
             "type" : "string"
           }
         }
+      },
+      "SubmissionSummaryDto" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "venueId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "venueName" : {
+            "type" : "string"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "DRAFT", "SUBMITTED", "SCREENING", "UNDER_REVIEW", "DECISION", "ACCEPTED", "REJECTED", "REVISION_REQUESTED" ]
+          },
+          "currentVersion" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "submitterName" : {
+            "type" : "string"
+          },
+          "authorNames" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "submittedAt" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time"
+          }
+        },
+        "required" : [ "authorNames", "createdAt", "currentVersion", "id", "status", "submittedAt", "submitterName", "title", "venueId", "venueName" ]
       },
       "CsrfTokenDto" : {
         "type" : "object",
@@ -855,7 +1432,7 @@
           },
           "action" : {
             "type" : "string",
-            "enum" : [ "BOOTSTRAP_ADMIN", "LOGIN", "LOGIN_FAILED", "LOGOUT", "USER_REGISTERED", "USER_CREATED", "USER_UPDATED", "PASSWORD_CHANGED", "VENUE_CREATED", "VENUE_UPDATED", "ROLE_GRANTED", "ROLE_REVOKED", "ADMIN_OVERRIDE" ]
+            "enum" : [ "BOOTSTRAP_ADMIN", "LOGIN", "LOGIN_FAILED", "LOGOUT", "USER_REGISTERED", "USER_CREATED", "USER_UPDATED", "PASSWORD_CHANGED", "VENUE_CREATED", "VENUE_UPDATED", "ROLE_GRANTED", "ROLE_REVOKED", "SUBMISSION_CREATED", "SUBMISSION_UPDATED", "SUBMISSION_DELETED", "SUBMISSION_SUBMITTED", "SUBMISSION_STATUS_CHANGED", "FILE_UPLOADED", "FILE_REJECTED", "FILE_DOWNLOADED", "ADMIN_OVERRIDE" ]
           },
           "venueId" : {
             "type" : [ "integer", "null" ],

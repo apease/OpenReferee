@@ -1,5 +1,6 @@
 package org.openreferee.venue;
 
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
@@ -52,18 +53,42 @@ public class VenueService {
         if (venues.existsBySlug(req.slug())) {
             throw Errors.conflict("A venue with this slug already exists");
         }
-        Venue venue = venues.save(new Venue(req.slug(), req.name(), req.kind()));
+        Venue venue = new Venue(req.slug(), req.name(), req.kind());
+        if (req.description() != null) venue.setDescription(req.description());
+        if (req.anonymity() != null) venue.setAnonymity(req.anonymity());
+        venue.setSubmissionsOpen(Boolean.TRUE.equals(req.submissionsOpen()));
+        venues.save(venue);
         audit.record(AuditAction.VENUE_CREATED, venue.getId(), "VENUE", venue.getId(),
-                Map.of("slug", venue.getSlug(), "kind", venue.getKind()));
+                Map.of("slug", venue.getSlug(), "kind", venue.getKind(), "anonymity", venue.getAnonymity()));
         return venue;
     }
 
+    /** Changes a venue's settings. Administrators and the venue's editors may do this. */
     @Transactional
     public Venue update(long venueId, UpdateVenueRequest req) {
-        access.requireAdmin();
         Venue venue = get(venueId);
-        venue.setName(req.name());
-        audit.record(AuditAction.VENUE_UPDATED, venueId, "VENUE", venueId, Map.of("name", venue.getName()));
+        AppUserPrincipal actor = access.currentUser();
+        if (!actor.systemAdmin() && !access.hasVenueRole(actor.id(), venueId, VenueRole.EDITOR)) {
+            throw new AccessDeniedException("Not permitted in this venue");
+        }
+        Map<String, Object> changes = new LinkedHashMap<>();
+        if (req.name() != null && !req.name().isBlank()) {
+            venue.setName(req.name());
+            changes.put("name", venue.getName());
+        }
+        if (req.description() != null) {
+            venue.setDescription(req.description());
+            changes.put("description", "changed");
+        }
+        if (req.anonymity() != null) {
+            venue.setAnonymity(req.anonymity());
+            changes.put("anonymity", req.anonymity());
+        }
+        if (req.submissionsOpen() != null) {
+            venue.setSubmissionsOpen(Boolean.TRUE.equals(req.submissionsOpen()));
+            changes.put("submissionsOpen", req.submissionsOpen());
+        }
+        audit.record(AuditAction.VENUE_UPDATED, venueId, "VENUE", venueId, changes);
         return venue;
     }
 

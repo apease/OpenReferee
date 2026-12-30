@@ -12,6 +12,10 @@ spring:
   mvc:
     problemdetails:
       enabled: true
+  servlet:
+    multipart:
+      max-file-size: 50MB
+      max-request-size: 51MB
 
 server:
   servlet:
@@ -27,3 +31,17 @@ openreferee:
     admin-email: ${OPENREFEREE_ADMIN_EMAIL:}
     admin-password: ${OPENREFEREE_ADMIN_PASSWORD:}
     admin-name: Administrator
+  storage:
+    endpoint: ${S3_ENDPOINT:http://localhost:8333}
+    region: ${S3_REGION:us-east-1}
+    bucket: ${S3_BUCKET:openreferee}
+    access-key: ${S3_ACCESS_KEY:openreferee}
+    secret-key: ${S3_SECRET_KEY:openreferee}
+    path-style: true
+    create-bucket: ${S3_CREATE_BUCKET:false}
+  uploads:
+    max-size: 50MB
+  virus-scan:
+    enabled: true
+    host: ${CLAMD_HOST:localhost}
+    port: ${CLAMD_PORT:3310}

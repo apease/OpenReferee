@@ -2,7 +2,9 @@
 
 A free, web-based application for managing paper submission, peer review and acceptance for scientific journals and conferences.
 
-**Status:** phase 1 of [PLAN.md](PLAN.md) (foundation: project setup, database, login, roles and audit log) is built.
+**Status:** phases 1 and 2 of [PLAN.md](PLAN.md) are built: foundation (project setup, database,
+login, roles and audit log) and submission (venue settings, paper form, PDF uploads with virus
+scanning, and versions).
 
 ## Layout
 
@@ -12,13 +14,13 @@ A free, web-based application for managing paper submission, peer review and acc
 | `backend/src/main/resources/db/migration/` | Flyway migrations for PostgreSQL |
 | `api/openapi.json` | The API spec, written by `OpenApiSpecTest`; the frontend's client is generated from it |
 | `frontend/` | React and TypeScript client (Vite) |
-| `docker-compose.yml` | PostgreSQL for local development |
+| `docker-compose.yml` | PostgreSQL, S3-compatible storage (SeaweedFS) and ClamAV for local development |
 
 ## Running locally
 
 Requirements: JDK 21 or later, Maven, Node.js 20 or later, and Docker.
 
-Start PostgreSQL, either with Compose:
+Start PostgreSQL, object storage and the virus scanner, either with Compose:
 
 ```bash
 docker compose up -d
@@ -29,6 +31,16 @@ or with plain Docker:
 ```bash
 docker run -d --name openreferee-db -e POSTGRES_DB=openreferee -e POSTGRES_USER=openreferee -e POSTGRES_PASSWORD=openreferee -p 5432:5432 -v openreferee-pgdata:/var/lib/postgresql postgres:18
 ```
+
+```bash
+docker run -d --name openreferee-s3 -p 8333:8333 -v openreferee-s3data:/data chrislusf/seaweedfs:latest server -s3 -dir=/data
+```
+
+```bash
+docker run -d --name openreferee-clamav -e CLAMD_CONF_StreamMaxLength=60M -p 3310:3310 -v openreferee-clamdb:/var/lib/clamav clamav/clamav:stable
+```
+
+ClamAV downloads its signatures on first start and accepts connections a minute or two later.
 
 Start the backend on port 8080. The `dev` profile creates the administrator account in
 `backend/src/main/resources/application-dev.yml` on first start:
@@ -44,8 +56,19 @@ cd frontend && npm install && npm run dev
 ```
 
 Outside development, create the first administrator by setting `OPENREFEREE_ADMIN_EMAIL` and
-`OPENREFEREE_ADMIN_PASSWORD`. The database connection is set with `DATABASE_URL`,
-`DATABASE_USER` and `DATABASE_PASSWORD`.
+`OPENREFEREE_ADMIN_PASSWORD`. Other settings:
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `DATABASE_URL`, `DATABASE_USER`, `DATABASE_PASSWORD` | local `openreferee` database | PostgreSQL connection |
+| `S3_ENDPOINT` | `http://localhost:8333` | Any S3-compatible store; leave empty for AWS S3 |
+| `S3_REGION`, `S3_BUCKET` | `us-east-1`, `openreferee` | Bucket location and name |
+| `S3_ACCESS_KEY`, `S3_SECRET_KEY` | `openreferee` | Storage credentials |
+| `S3_CREATE_BUCKET` | `false` (`true` in `dev`) | Create the bucket on start-up if missing |
+| `CLAMD_HOST`, `CLAMD_PORT` | `localhost`, `3310` | The clamd virus scanner |
+
+clamd's `StreamMaxLength` must be at least the 50 MB upload limit. If clamd cannot be reached,
+uploads are refused rather than stored unscanned.
 
 ## Tests
 
@@ -53,7 +76,9 @@ Outside development, create the first administrator by setting `OPENREFEREE_ADMI
 cd backend && mvn test
 ```
 
-The tests start their own PostgreSQL with Testcontainers, so Docker must be running. They also
+The tests start their own PostgreSQL and S3 store (Adobe S3Mock) with Testcontainers, so Docker
+must be running. They replace the virus scanner with a stand-in; the clamd client itself is
+tested against a fake clamd socket. They also
 rewrite `api/openapi.json`; after an API change, regenerate the frontend types and commit both:
 
 ```bash
@@ -70,3 +95,15 @@ cd frontend && npm run gen:api && npm run build
 - The audit log is append-only: the database rejects updates, deletes and truncation. An
   administrator acting without the venue role a task needs is let through and logged as an
   override.
+
+## Submissions
+
+- A paper is drafted, given its PDF, then submitted. Submitting fixes that version for good: the
+  database refuses to replace its file or delete it. A revision (phase 4) is a new version.
+- Uploads must be PDFs of at most 50 MB and pass the ClamAV scan. Rejected uploads are audited.
+- Drafts are private to the submitter. Editors see a venue's papers once submitted, except papers
+  they submitted or are listed as an author of; that conflict of interest bars administrators too.
+- Downloads go through the API, which checks access each time and serves the file under a neutral
+  name, since the uploaded file name may identify the authors.
+- Each venue chooses double-blind (the default), single-blind or open review. For double-blind
+  venues, authors are reminded to remove identifying details from the PDF itself.

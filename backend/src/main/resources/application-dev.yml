@@ -4,3 +4,5 @@ openreferee:
     admin-email: admin@example.org
     admin-password: dev-admin-password-change-me
     admin-name: Development Administrator
+  storage:
+    create-bucket: true

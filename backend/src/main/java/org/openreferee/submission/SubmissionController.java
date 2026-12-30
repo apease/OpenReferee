@@ -1,0 +1,108 @@
+package org.openreferee.submission;
+
+import jakarta.validation.Valid;
+import java.io.IOException;
+import java.io.InputStream;
+import java.util.List;
+import org.openreferee.submission.SubmissionDtos.SubmissionDto;
+import org.openreferee.submission.SubmissionDtos.SubmissionRequest;
+import org.openreferee.submission.SubmissionDtos.SubmissionSummaryDto;
+import org.springframework.core.io.InputStreamResource;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RequestPart;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
+
+@RestController
+public class SubmissionController {
+
+    private final SubmissionService service;
+
+    public SubmissionController(SubmissionService service) {
+        this.service = service;
+    }
+
+    @PostMapping("/api/venues/{venueId}/submissions")
+    @ResponseStatus(HttpStatus.CREATED)
+    public SubmissionDto createSubmission(@PathVariable long venueId, @Valid @RequestBody SubmissionRequest req) {
+        return service.view(service.create(venueId, req).getId());
+    }
+
+    /** The venue's submissions for its editors, optionally limited to one status. */
+    @GetMapping("/api/venues/{venueId}/submissions")
+    public List<SubmissionSummaryDto> listVenueSubmissions(
+            @PathVariable long venueId, @RequestParam(required = false) SubmissionStatus status) {
+        return service.forVenue(venueId, status);
+    }
+
+    @GetMapping("/api/submissions/mine")
+    public List<SubmissionSummaryDto> listMySubmissions() {
+        return service.mine();
+    }
+
+    @GetMapping("/api/submissions/{submissionId}")
+    public SubmissionDto getSubmission(@PathVariable long submissionId) {
+        return service.view(submissionId);
+    }
+
+    @PutMapping("/api/submissions/{submissionId}")
+    public SubmissionDto updateSubmission(
+            @PathVariable long submissionId, @Valid @RequestBody SubmissionRequest req) {
+        service.update(submissionId, req);
+        return service.view(submissionId);
+    }
+
+    @DeleteMapping("/api/submissions/{submissionId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteSubmission(@PathVariable long submissionId) {
+        service.deleteDraft(submissionId);
+    }
+
+    @PostMapping(value = "/api/submissions/{submissionId}/file", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public SubmissionDto uploadSubmissionFile(
+            @PathVariable long submissionId, @RequestPart("file") MultipartFile file) throws IOException {
+        service.uploadFile(submissionId, file);
+        return service.view(submissionId);
+    }
+
+    @PostMapping("/api/submissions/{submissionId}/submit")
+    public SubmissionDto submitSubmission(@PathVariable long submissionId) {
+        service.submit(submissionId);
+        return service.view(submissionId);
+    }
+
+    @PostMapping("/api/submissions/{submissionId}/screening")
+    public SubmissionDto startScreening(@PathVariable long submissionId) {
+        service.startScreening(submissionId);
+        return service.view(submissionId);
+    }
+
+    /**
+     * Downloads a version's PDF under a neutral file name, since the uploaded name may identify
+     * the authors.
+     */
+    @GetMapping(value = "/api/submissions/{submissionId}/versions/{versionNo}/file",
+            produces = MediaType.APPLICATION_PDF_VALUE)
+    public ResponseEntity<InputStreamResource> downloadSubmissionFile(
+            @PathVariable long submissionId, @PathVariable int versionNo) {
+        InputStream in = service.openFile(submissionId, versionNo);
+        String name = "submission-%d-v%d.pdf".formatted(submissionId, versionNo);
+        return ResponseEntity.ok()
+                .contentType(MediaType.APPLICATION_PDF)
+                .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment().filename(name).build().toString())
+                .header("X-Content-Type-Options", "nosniff")
+                .body(new InputStreamResource(in));
+    }
+}

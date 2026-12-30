@@ -1,0 +1,205 @@
+import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useNavigate, useParams } from "react-router";
+import { api, errorMessage, type Schemas } from "../../api/client";
+import { BlindNotice } from "../../components/BlindNotice";
+import { ErrorMessage } from "../../components/ErrorMessage";
+import { SubmissionForm } from "../../components/SubmissionForm";
+import { ANONYMITY_LABELS, STATUS_LABELS, formatBytes, formatDate } from "../../labels";
+
+type Submission = Schemas["SubmissionDto"];
+
+export function SubmissionPage() {
+  const submissionId = Number(useParams().submissionId);
+  const navigate = useNavigate();
+  const [s, setS] = useState<Submission | null>(null);
+  const [editing, setEditing] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const path = { params: { path: { submissionId } } };
+
+  const load = useCallback(async () => {
+    const { data, error, response } = await api.GET("/api/submissions/{submissionId}", {
+      params: { path: { submissionId } },
+    });
+    if (data) setS(data);
+    else setError(errorMessage(error, response));
+  }, [submissionId]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  async function act(call: Promise<{ data?: Submission; error?: unknown; response: Response }>) {
+    setError(null);
+    const { data, error, response } = await call;
+    if (data) setS(data);
+    else setError(errorMessage(error, response));
+  }
+
+  if (!s) return error ? <ErrorMessage message={error} /> : <p>Loading...</p>;
+
+  const current = s.versions.find((v) => v.versionNo === s.currentVersion)!;
+  const p = s.permissions;
+
+  return (
+    <section className="medium">
+      <p className="hint">
+        {s.venue.name} &middot; {ANONYMITY_LABELS[s.venue.anonymity]} review &middot; submission {s.id}
+      </p>
+      <h1>{current.title}</h1>
+      <p>
+        <span className={`status status-${s.status.toLowerCase()}`}>{STATUS_LABELS[s.status]}</span> &middot; version{" "}
+        {s.currentVersion} &middot; submitted by {s.submitterName}
+      </p>
+      <ErrorMessage message={error} />
+
+      {editing ? (
+        <>
+          <h2>Edit details</h2>
+          <SubmissionForm
+            submitLabel="Save"
+            initial={{ ...current, authors: s.authors.map((a) => ({ ...a, email: a.email ?? undefined })) }}
+            onSave={async (body) => {
+              const { data, error, response } = await api.PUT("/api/submissions/{submissionId}", { ...path, body });
+              if (!data) return errorMessage(error, response);
+              setS(data);
+              setEditing(false);
+              return null;
+            }}
+          />
+          <p>
+            <button type="button" className="link" onClick={() => setEditing(false)}>
+              Cancel
+            </button>
+          </p>
+        </>
+      ) : (
+        <>
+          <h2>Abstract</h2>
+          <p className="prewrap">{current.abstractText || <em>None yet.</em>}</p>
+          {current.keywords.length > 0 && <p>Keywords: {current.keywords.join(", ")}</p>}
+          <h2>Authors</h2>
+          <ol>
+            {s.authors.map((a, i) => (
+              <li key={i}>
+                {a.name}
+                {a.affiliation && `, ${a.affiliation}`}
+                {a.email && ` <${a.email}>`}
+                {a.corresponding && " (corresponding)"}
+              </li>
+            ))}
+          </ol>
+          {p.editContent && (
+            <button type="button" className="secondary" onClick={() => setEditing(true)}>
+              Edit details
+            </button>
+          )}
+        </>
+      )}
+
+      {p.uploadFile && (
+        <>
+          <h2>Paper PDF</h2>
+          <BlindNotice anonymity={s.venue.anonymity} />
+          <UploadForm hasFile={current.fileName != null} onUpload={(file) => act(api.POST("/api/submissions/{submissionId}/file", {
+            ...path,
+            body: { file: "" },
+            bodySerializer: () => {
+              const fd = new FormData();
+              fd.append("file", file);
+              return fd;
+            },
+          }))} />
+        </>
+      )}
+
+      <h2>Versions</h2>
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Version</th>
+            <th scope="col">File</th>
+            <th scope="col">Size</th>
+            <th scope="col">Submitted</th>
+          </tr>
+        </thead>
+        <tbody>
+          {s.versions.map((v) => (
+            <tr key={v.versionNo}>
+              <td>{v.versionNo}</td>
+              <td>
+                {v.fileName ? (
+                  <a href={`/api/submissions/${s.id}/versions/${v.versionNo}/file`}>{v.fileName}</a>
+                ) : (
+                  "Not uploaded"
+                )}
+              </td>
+              <td>{formatBytes(v.fileSize)}</td>
+              <td>{v.submittedAt ? formatDate(v.submittedAt) : "Not yet"}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+
+      <div className="actions">
+        {p.submit && (
+          <button
+            type="button"
+            onClick={() => {
+              if (confirm("Submit this version? It cannot be changed afterwards.")) {
+                void act(api.POST("/api/submissions/{submissionId}/submit", path));
+              }
+            }}
+          >
+            Submit paper
+          </button>
+        )}
+        {p.startScreening && (
+          <button type="button" onClick={() => act(api.POST("/api/submissions/{submissionId}/screening", path))}>
+            Start screening
+          </button>
+        )}
+        {p.delete && (
+          <button
+            type="button"
+            className="danger"
+            onClick={async () => {
+              if (!confirm("Delete this draft and its file?")) return;
+              const { error, response } = await api.DELETE("/api/submissions/{submissionId}", path);
+              if (response.ok) navigate("/submissions");
+              else setError(errorMessage(error, response));
+            }}
+          >
+            Delete draft
+          </button>
+        )}
+      </div>
+    </section>
+  );
+}
+
+function UploadForm({ hasFile, onUpload }: { hasFile: boolean; onUpload: (file: File) => Promise<void> }) {
+  const [file, setFile] = useState<File | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    if (!file) return;
+    setBusy(true);
+    await onUpload(file);
+    setBusy(false);
+    setFile(null);
+    (e.target as HTMLFormElement).reset();
+  }
+
+  return (
+    <form onSubmit={submit} className="inline">
+      <label>
+        {hasFile ? "Replace the PDF" : "Upload the PDF"} <span className="hint">(up to 50 MB)</span>
+        <input type="file" accept="application/pdf,.pdf" required onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
+      </label>
+      <button type="submit" disabled={busy || !file}>
+        {busy ? "Uploading and scanning..." : "Upload"}
+      </button>
+    </form>
+  );
+}

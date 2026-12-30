@@ -16,6 +16,8 @@ export function Layout() {
             <NavLink to="/" end>
               My venues
             </NavLink>
+            <NavLink to="/submissions">My submissions</NavLink>
+            <NavLink to="/submit">Submit a paper</NavLink>
             {me.systemAdmin && (
               <>
                 <NavLink to="/admin/venues">Venues</NavLink>

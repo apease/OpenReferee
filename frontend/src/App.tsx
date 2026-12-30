@@ -10,6 +10,12 @@ import { HomePage } from "./pages/HomePage";
 import { LoginPage } from "./pages/LoginPage";
 import { RegisterPage } from "./pages/RegisterPage";
 import { VenuePeoplePage } from "./pages/VenuePeoplePage";
+import { VenueSettingsPage } from "./pages/VenueSettingsPage";
+import { MySubmissionsPage } from "./pages/submission/MySubmissionsPage";
+import { NewSubmissionPage } from "./pages/submission/NewSubmissionPage";
+import { SubmissionPage } from "./pages/submission/SubmissionPage";
+import { SubmitPage } from "./pages/submission/SubmitPage";
+import { VenueSubmissionsPage } from "./pages/submission/VenueSubmissionsPage";
 
 export function App() {
   return (
@@ -22,6 +28,12 @@ export function App() {
             <Route path="/" element={<RequireAuth><HomePage /></RequireAuth>} />
             <Route path="/account" element={<RequireAuth><AccountPage /></RequireAuth>} />
             <Route path="/venues/:venueId/people" element={<RequireAuth><VenuePeoplePage /></RequireAuth>} />
+            <Route path="/venues/:venueId/settings" element={<RequireAuth><VenueSettingsPage /></RequireAuth>} />
+            <Route path="/venues/:venueId/submissions" element={<RequireAuth><VenueSubmissionsPage /></RequireAuth>} />
+            <Route path="/venues/:venueId/submit" element={<RequireAuth><NewSubmissionPage /></RequireAuth>} />
+            <Route path="/submit" element={<RequireAuth><SubmitPage /></RequireAuth>} />
+            <Route path="/submissions" element={<RequireAuth><MySubmissionsPage /></RequireAuth>} />
+            <Route path="/submissions/:submissionId" element={<RequireAuth><SubmissionPage /></RequireAuth>} />
             <Route path="/admin/venues" element={<RequireAuth admin><VenuesPage /></RequireAuth>} />
             <Route path="/admin/users" element={<RequireAuth admin><UsersPage /></RequireAuth>} />
             <Route path="/admin/audit" element={<RequireAuth admin><AuditPage /></RequireAuth>} />

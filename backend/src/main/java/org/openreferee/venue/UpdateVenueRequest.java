@@ -1,6 +1,10 @@
 package org.openreferee.venue;
 
-import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
-public record UpdateVenueRequest(@NotBlank @Size(max = 300) String name) {}
+/** Changes to a venue's settings; null fields are left unchanged. */
+public record UpdateVenueRequest(
+        @Size(min = 1, max = 300) String name,
+        @Size(max = 10000) String description,
+        VenueAnonymity anonymity,
+        Boolean submissionsOpen) {}

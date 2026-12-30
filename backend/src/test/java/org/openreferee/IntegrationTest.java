@@ -72,10 +72,15 @@ public abstract class IntegrationTest {
         return login(ADMIN_EMAIL, ADMIN_PASSWORD);
     }
 
-    /** Creates a venue as the administrator and returns its id. */
+    /** Creates a venue, closed to submissions, as the administrator and returns its id. */
     protected long createVenue(String kind) throws Exception {
+        return createVenue(kind, false);
+    }
+
+    protected long createVenue(String kind, boolean submissionsOpen) throws Exception {
         String slug = unique("venue");
-        var result = mvc.perform(jsonPost("/api/venues", Map.of("slug", slug, "name", "Venue " + slug, "kind", kind))
+        var result = mvc.perform(jsonPost("/api/venues", Map.of("slug", slug, "name", "Venue " + slug, "kind", kind,
+                                "submissionsOpen", submissionsOpen))
                         .session(loginAdmin()))
                 .andExpect(status().isCreated());
         return body(result).get("id").asLong();

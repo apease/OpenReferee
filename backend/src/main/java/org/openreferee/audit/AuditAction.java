@@ -14,6 +14,15 @@ public enum AuditAction {
     VENUE_UPDATED,
     ROLE_GRANTED,
     ROLE_REVOKED,
+    SUBMISSION_CREATED,
+    SUBMISSION_UPDATED,
+    SUBMISSION_DELETED,
+    SUBMISSION_SUBMITTED,
+    SUBMISSION_STATUS_CHANGED,
+    FILE_UPLOADED,
+    /** An upload was refused because the virus scanner found malware. */
+    FILE_REJECTED,
+    FILE_DOWNLOADED,
     /** An administrator used powers beyond their own venue roles. */
     ADMIN_OVERRIDE
 }

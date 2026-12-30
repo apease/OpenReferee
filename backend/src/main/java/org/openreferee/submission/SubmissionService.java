@@ -1,0 +1,384 @@
+package org.openreferee.submission;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.time.Instant;
+import java.util.Collection;
+import java.util.EnumSet;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+import org.openreferee.audit.AuditAction;
+import org.openreferee.audit.AuditService;
+import org.openreferee.common.Errors;
+import org.openreferee.common.OpenRefereeProperties;
+import org.openreferee.file.FileStorage;
+import org.openreferee.file.VirusScanner;
+import org.openreferee.security.AccessService;
+import org.openreferee.security.AppUserPrincipal;
+import org.openreferee.submission.SubmissionDtos.AuthorDto;
+import org.openreferee.submission.SubmissionDtos.AuthorInput;
+import org.openreferee.submission.SubmissionDtos.PaperVersionDto;
+import org.openreferee.submission.SubmissionDtos.SubmissionDto;
+import org.openreferee.submission.SubmissionDtos.SubmissionPermissionsDto;
+import org.openreferee.submission.SubmissionDtos.SubmissionRequest;
+import org.openreferee.submission.SubmissionDtos.SubmissionSummaryDto;
+import org.openreferee.user.AppUser;
+import org.openreferee.user.AppUserRepository;
+import org.openreferee.venue.Venue;
+import org.openreferee.venue.VenueDto;
+import org.openreferee.venue.VenueRepository;
+import org.openreferee.venue.VenueRole;
+import org.openreferee.venue.VenueService;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.server.ResponseStatusException;
+
+/** Drafting, uploading and submitting papers, and the editor's first handling of them. */
+@Service
+public class SubmissionService {
+
+    /** Statuses an editor sees in the venue queue. Drafts stay private to the submitter. */
+    private static final Collection<SubmissionStatus> EDITOR_VISIBLE =
+            EnumSet.complementOf(EnumSet.of(SubmissionStatus.DRAFT));
+
+    private final SubmissionRepository submissions;
+    private final PaperVersionRepository versions;
+    private final AuthorRepository authors;
+    private final VenueRepository venues;
+    private final VenueService venueService;
+    private final AppUserRepository users;
+    private final SubmissionAccess submissionAccess;
+    private final AccessService access;
+    private final AuditService audit;
+    private final FileStorage storage;
+    private final VirusScanner scanner;
+    private final OpenRefereeProperties properties;
+
+    public SubmissionService(
+            SubmissionRepository submissions,
+            PaperVersionRepository versions,
+            AuthorRepository authors,
+            VenueRepository venues,
+            VenueService venueService,
+            AppUserRepository users,
+            SubmissionAccess submissionAccess,
+            AccessService access,
+            AuditService audit,
+            FileStorage storage,
+            VirusScanner scanner,
+            OpenRefereeProperties properties) {
+        this.submissions = submissions;
+        this.versions = versions;
+        this.authors = authors;
+        this.venues = venues;
+        this.venueService = venueService;
+        this.users = users;
+        this.submissionAccess = submissionAccess;
+        this.access = access;
+        this.audit = audit;
+        this.storage = storage;
+        this.scanner = scanner;
+        this.properties = properties;
+    }
+
+    public Submission get(long submissionId) {
+        return submissions.findById(submissionId).orElseThrow(() -> Errors.notFound("Submission"));
+    }
+
+    public PaperVersion currentVersion(Submission s) {
+        return version(s, s.getCurrentVersion());
+    }
+
+    public PaperVersion version(Submission s, int versionNo) {
+        return versions.findBySubmissionIdAndVersionNo(s.getId(), versionNo)
+                .orElseThrow(() -> Errors.notFound("Paper version"));
+    }
+
+    /** Starts a draft in a venue that is accepting submissions. */
+    @Transactional
+    public Submission create(long venueId, SubmissionRequest req) {
+        AppUserPrincipal user = access.currentUser();
+        Venue venue = venueService.get(venueId);
+        if (!venue.isSubmissionsOpen()) {
+            throw Errors.conflict("This venue is not accepting submissions");
+        }
+        Submission s = submissions.save(new Submission(venueId, user.id()));
+        PaperVersion v = new PaperVersion(s.getId(), 1);
+        v.setContent(req.title(), req.abstractText(), req.keywords());
+        versions.save(v);
+        replaceAuthors(s.getId(), req.authors());
+        venueService.ensureSubmitter(venueId, user.id());
+        audit.record(AuditAction.SUBMISSION_CREATED, venueId, "SUBMISSION", s.getId(), Map.of());
+        return s;
+    }
+
+    /**
+     * Saves the paper's details. The submitter may do so while the current version is unsubmitted;
+     * editors may correct them once the paper is submitted.
+     */
+    @Transactional
+    public Submission update(long submissionId, SubmissionRequest req) {
+        Submission s = get(submissionId);
+        PaperVersion v = currentVersion(s);
+        AppUserPrincipal user = access.currentUser();
+        boolean asOwner = submissionAccess.isOwner(s, user) && !v.isSubmitted();
+        if (!asOwner) {
+            submissionAccess.requireEditor(s, "edit details of");
+        }
+        v.setContent(req.title(), req.abstractText(), req.keywords());
+        replaceAuthors(s.getId(), req.authors());
+        audit.record(AuditAction.SUBMISSION_UPDATED, s.getVenueId(), "SUBMISSION", s.getId(),
+                Map.of("version", v.getVersionNo(), "by", asOwner ? "submitter" : "editor"));
+        return s;
+    }
+
+    /**
+     * Attaches the PDF to the current, unsubmitted version, replacing any earlier upload. The file
+     * must be a PDF within the size limit and pass the virus scan.
+     */
+    @Transactional
+    public Submission uploadFile(long submissionId, MultipartFile file) throws IOException {
+        Submission s = get(submissionId);
+        AppUserPrincipal user = submissionAccess.requireOwner(s);
+        PaperVersion v = currentVersion(s);
+        if (v.isSubmitted()) {
+            throw Errors.conflict("This version has been submitted and its file cannot be changed");
+        }
+        long max = properties.uploads().maxSize().toBytes();
+        if (file.isEmpty()) {
+            throw Errors.badRequest("The file is empty");
+        }
+        if (file.getSize() > max) {
+            throw new ResponseStatusException(HttpStatus.CONTENT_TOO_LARGE, "The file is larger than the limit");
+        }
+        try (InputStream in = file.getInputStream()) {
+            if (!PdfFiles.looksLikePdf(in)) {
+                throw new ResponseStatusException(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "The file must be a PDF");
+            }
+        }
+        VirusScanner.Result scan;
+        try (InputStream in = file.getInputStream()) {
+            scan = scanner.scan(in);
+        } catch (IOException e) {
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
+                    "The virus scanner is unavailable; please try again later", e);
+        }
+        if (!scan.clean()) {
+            audit.recordIndependently(user.id(), user.email(), AuditAction.FILE_REJECTED, s.getVenueId(),
+                    "SUBMISSION", s.getId(), false, Map.of("signature", scan.signature()));
+            throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_CONTENT,
+                    "The file was rejected by the virus scanner");
+        }
+        String sha256;
+        try (InputStream in = file.getInputStream()) {
+            sha256 = PdfFiles.sha256(in);
+        }
+        String key = "submissions/%d/v%d/%s.pdf".formatted(s.getId(), v.getVersionNo(), UUID.randomUUID());
+        try (InputStream in = file.getInputStream()) {
+            storage.put(key, in, file.getSize(), "application/pdf");
+        }
+        String previous = v.getFileKey();
+        String name = PdfFiles.cleanFileName(file.getOriginalFilename());
+        v.setFile(key, name, file.getSize(), sha256);
+        versions.flush();
+        if (previous != null) {
+            storage.delete(previous);
+        }
+        audit.record(AuditAction.FILE_UPLOADED, s.getVenueId(), "SUBMISSION", s.getId(),
+                Map.of("version", v.getVersionNo(), "sha256", sha256, "size", file.getSize()));
+        return s;
+    }
+
+    /** Sends the current version to the editors. It can never be changed afterwards. */
+    @Transactional
+    public Submission submit(long submissionId) {
+        Submission s = get(submissionId);
+        submissionAccess.requireOwner(s);
+        PaperVersion v = currentVersion(s);
+        if (v.isSubmitted()) {
+            throw Errors.conflict("This version has already been submitted");
+        }
+        boolean firstVersion = s.getStatus() == SubmissionStatus.DRAFT;
+        if (firstVersion && !venueService.get(s.getVenueId()).isSubmissionsOpen()) {
+            throw Errors.conflict("This venue is not accepting submissions");
+        }
+        List<Author> byline = authors.findBySubmissionIdOrderByPositionAsc(s.getId());
+        if (v.getAbstractText().isBlank()) throw Errors.badRequest("An abstract is required");
+        if (byline.isEmpty()) throw Errors.badRequest("At least one author is required");
+        if (byline.stream().noneMatch(a -> a.isCorresponding() && a.getEmail() != null)) {
+            throw Errors.badRequest("A corresponding author with an email address is required");
+        }
+        if (!v.hasFile()) throw Errors.badRequest("The paper's PDF has not been uploaded");
+        Instant now = Instant.now();
+        v.markSubmitted(now);
+        s.setStatus(SubmissionStatus.SUBMITTED);
+        if (s.getSubmittedAt() == null) {
+            s.setSubmittedAt(now);
+        }
+        audit.record(AuditAction.SUBMISSION_SUBMITTED, s.getVenueId(), "SUBMISSION", s.getId(),
+                Map.of("version", v.getVersionNo(), "sha256", v.getFileSha256()));
+        return s;
+    }
+
+    /** Deletes a draft that was never submitted, with its uploaded file. */
+    @Transactional
+    public void deleteDraft(long submissionId) {
+        Submission s = get(submissionId);
+        submissionAccess.requireOwner(s);
+        if (s.getStatus() != SubmissionStatus.DRAFT) {
+            throw Errors.conflict("Only drafts can be deleted");
+        }
+        List<String> keys = versions.findBySubmissionIdOrderByVersionNoAsc(s.getId()).stream()
+                .map(PaperVersion::getFileKey)
+                .filter(k -> k != null)
+                .toList();
+        submissions.delete(s);
+        submissions.flush();
+        keys.forEach(storage::delete);
+        audit.record(AuditAction.SUBMISSION_DELETED, s.getVenueId(), "SUBMISSION", s.getId(), Map.of());
+    }
+
+    /** An editor takes a newly submitted paper into screening. */
+    @Transactional
+    public Submission startScreening(long submissionId) {
+        Submission s = get(submissionId);
+        submissionAccess.requireEditor(s, "screen");
+        if (s.getStatus() != SubmissionStatus.SUBMITTED) {
+            throw Errors.conflict("Only newly submitted papers can be taken into screening");
+        }
+        changeStatus(s, SubmissionStatus.SCREENING);
+        return s;
+    }
+
+    /** Moves a submission to a new status and records the change. */
+    @Transactional
+    public void changeStatus(Submission s, SubmissionStatus to) {
+        SubmissionStatus from = s.getStatus();
+        s.setStatus(to);
+        audit.record(AuditAction.SUBMISSION_STATUS_CHANGED, s.getVenueId(), "SUBMISSION", s.getId(),
+                Map.of("from", from, "to", to));
+    }
+
+    /** Opens a version's PDF for someone allowed to see the submission. */
+    @Transactional
+    public InputStream openFile(long submissionId, int versionNo) {
+        Submission s = get(submissionId);
+        submissionAccess.requireViewer(s, "download");
+        PaperVersion v = version(s, versionNo);
+        if (!v.hasFile()) {
+            throw Errors.notFound("File");
+        }
+        audit.record(AuditAction.FILE_DOWNLOADED, s.getVenueId(), "SUBMISSION", s.getId(),
+                Map.of("version", versionNo));
+        return storage.get(v.getFileKey());
+    }
+
+    @Transactional
+    public SubmissionDto view(long submissionId) {
+        Submission s = get(submissionId);
+        submissionAccess.requireViewer(s, "view");
+        return toDto(s);
+    }
+
+    @Transactional(readOnly = true)
+    public List<SubmissionSummaryDto> mine() {
+        return summaries(submissions.findBySubmitterIdOrderByCreatedAtDesc(access.currentUser().id()));
+    }
+
+    /** The venue's submissions as its editors see them, leaving out drafts and the editor's own papers. */
+    @Transactional(readOnly = true)
+    public List<SubmissionSummaryDto> forVenue(long venueId, SubmissionStatus status) {
+        venueService.get(venueId);
+        AppUserPrincipal user = access.currentUser();
+        if (!user.systemAdmin() && !access.hasVenueRole(user.id(), venueId, VenueRole.EDITOR)) {
+            throw new org.springframework.security.access.AccessDeniedException("Not permitted in this venue");
+        }
+        Collection<SubmissionStatus> statuses = status == null ? EDITOR_VISIBLE
+                : EDITOR_VISIBLE.contains(status) ? List.of(status) : List.of();
+        List<Submission> list = submissions.findByVenueIdAndStatusInOrderBySubmittedAtDesc(venueId, statuses)
+                .stream()
+                .filter(s -> !submissionAccess.hasConflict(s, user))
+                .toList();
+        return summaries(list);
+    }
+
+    private void replaceAuthors(long submissionId, List<AuthorInput> inputs) {
+        authors.deleteBySubmissionId(submissionId);
+        for (int i = 0; i < inputs.size(); i++) {
+            AuthorInput a = inputs.get(i);
+            authors.save(new Author(submissionId, i + 1, a.name(), a.email(), a.affiliation(),
+                    Boolean.TRUE.equals(a.corresponding())));
+        }
+    }
+
+    private SubmissionDto toDto(Submission s) {
+        AppUserPrincipal user = access.currentUser();
+        Venue venue = venueService.get(s.getVenueId());
+        AppUser submitter = users.findById(s.getSubmitterId()).orElseThrow();
+        List<PaperVersion> all = versions.findBySubmissionIdOrderByVersionNoAsc(s.getId());
+        PaperVersion current = all.stream()
+                .filter(v -> v.getVersionNo() == s.getCurrentVersion())
+                .findFirst()
+                .orElseThrow();
+        boolean owner = submissionAccess.isOwner(s, user);
+        boolean ownerCanEdit = owner && !current.isSubmitted();
+        boolean editor = submissionAccess.mayEdit(s, user);
+        var permissions = new SubmissionPermissionsDto(
+                ownerCanEdit || editor,
+                ownerCanEdit,
+                ownerCanEdit,
+                owner && s.getStatus() == SubmissionStatus.DRAFT,
+                editor && s.getStatus() == SubmissionStatus.SUBMITTED);
+        return new SubmissionDto(
+                s.getId(),
+                VenueDto.of(venue),
+                s.getStatus(),
+                s.getCurrentVersion(),
+                submitter.getId(),
+                submitter.getDisplayName(),
+                submitter.getEmail(),
+                s.getCreatedAt(),
+                s.getSubmittedAt(),
+                authors.findBySubmissionIdOrderByPositionAsc(s.getId()).stream().map(AuthorDto::of).toList(),
+                all.stream().map(PaperVersionDto::of).toList(),
+                permissions);
+    }
+
+    private List<SubmissionSummaryDto> summaries(List<Submission> list) {
+        if (list.isEmpty()) {
+            return List.of();
+        }
+        List<Long> ids = list.stream().map(Submission::getId).toList();
+        Map<Long, PaperVersion> current = versions.findBySubmissionIdIn(ids).stream()
+                .filter(v -> list.stream().anyMatch(
+                        s -> s.getId().equals(v.getSubmissionId()) && s.getCurrentVersion() == v.getVersionNo()))
+                .collect(Collectors.toMap(PaperVersion::getSubmissionId, Function.identity()));
+        Map<Long, List<String>> names = authors.findBySubmissionIdIn(ids).stream()
+                .sorted(java.util.Comparator.comparingInt(Author::getPosition))
+                .collect(Collectors.groupingBy(Author::getSubmissionId,
+                        Collectors.mapping(Author::getName, Collectors.toList())));
+        Map<Long, Venue> venueById = venues.findAllById(list.stream().map(Submission::getVenueId).toList()).stream()
+                .collect(Collectors.toMap(Venue::getId, Function.identity()));
+        Map<Long, AppUser> submitterById = users.findAllById(list.stream().map(Submission::getSubmitterId).toList())
+                .stream()
+                .collect(Collectors.toMap(AppUser::getId, Function.identity()));
+        return list.stream()
+                .map(s -> new SubmissionSummaryDto(
+                        s.getId(),
+                        s.getVenueId(),
+                        venueById.get(s.getVenueId()).getName(),
+                        current.get(s.getId()).getTitle(),
+                        s.getStatus(),
+                        s.getCurrentVersion(),
+                        submitterById.get(s.getSubmitterId()).getDisplayName(),
+                        names.getOrDefault(s.getId(), List.of()),
+                        s.getCreatedAt(),
+                        s.getSubmittedAt()))
+                .toList();
+    }
+}

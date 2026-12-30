@@ -41,6 +41,7 @@ export function VenuesPage() {
             <th scope="col">Name</th>
             <th scope="col">Slug</th>
             <th scope="col">Type</th>
+            <th scope="col">Submissions</th>
             <th scope="col"></th>
           </tr>
         </thead>
@@ -52,7 +53,10 @@ export function VenuesPage() {
                 <code>{v.slug}</code>
               </td>
               <td>{v.kind === "JOURNAL" ? "Journal" : "Conference"}</td>
+              <td>{v.submissionsOpen ? "Open" : "Closed"}</td>
               <td>
+                <Link to={`/venues/${v.id}/submissions`}>Submissions</Link> &middot;{" "}
+                <Link to={`/venues/${v.id}/settings`}>Settings</Link> &middot;{" "}
                 <Link to={`/venues/${v.id}/people`}>People</Link>
               </td>
             </tr>

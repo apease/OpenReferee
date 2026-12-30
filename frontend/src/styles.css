@@ -178,3 +178,122 @@ code {
 .pager {
   margin-top: 0.75rem;
 }
+
+.medium {
+  max-width: 48rem;
+}
+
+textarea {
+  font: inherit;
+  padding: 0.45rem 0.6rem;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  resize: vertical;
+}
+
+fieldset {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+legend {
+  font-weight: 600;
+  padding: 0 0.25rem;
+}
+
+.author-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: flex-end;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px dashed var(--line);
+}
+
+.row-actions {
+  display: flex;
+  gap: 0.75rem;
+  padding-bottom: 0.5rem;
+}
+
+button.secondary {
+  background: #fff;
+  color: var(--accent);
+}
+
+button.danger {
+  background: var(--danger);
+  border-color: var(--danger);
+}
+
+.actions {
+  display: flex;
+  gap: 0.75rem;
+  margin-top: 1.5rem;
+}
+
+.notice {
+  background: #fff8e1;
+  border: 1px solid #f0d48a;
+  border-radius: 6px;
+  padding: 0.75rem 1rem;
+}
+
+.prewrap {
+  white-space: pre-wrap;
+}
+
+.status {
+  display: inline-block;
+  padding: 0.1rem 0.55rem;
+  border-radius: 999px;
+  background: #e8ecf3;
+  font-size: 0.9em;
+  font-weight: 600;
+}
+
+.status-submitted,
+.status-screening,
+.status-under_review,
+.status-decision {
+  background: #e3effd;
+  color: #174a91;
+}
+
+.status-accepted {
+  background: #e3f4e8;
+  color: #1d6b35;
+}
+
+.status-rejected {
+  background: #fbe6e4;
+  color: var(--danger);
+}
+
+.status-revision_requested {
+  background: #fff1d6;
+  color: #8a5a00;
+}
+
+ul.cards {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr));
+  gap: 1rem;
+}
+
+ul.cards li {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 1rem 1.25rem;
+}
+
+ul.cards h2 {
+  margin: 0 0 0.25rem;
+}
