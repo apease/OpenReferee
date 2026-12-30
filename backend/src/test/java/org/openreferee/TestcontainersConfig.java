@@ -36,6 +36,12 @@ public class TestcontainersConfig {
 
     @Bean
     @Primary
+    CapturingMailSender capturingMailSender() {
+        return new CapturingMailSender();
+    }
+
+    @Bean
+    @Primary
     VirusScanner testVirusScanner() {
         return content -> new String(content.readAllBytes(), StandardCharsets.ISO_8859_1).contains(MALWARE_MARKER)
                 ? VirusScanner.Result.infected("Eicar-Test-Signature")

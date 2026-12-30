@@ -5,6 +5,8 @@ export type Me = Schemas["MeDto"];
 
 interface AuthState {
   me: Me | null;
+  unread: number;
+  refreshUnread: () => Promise<void>;
   loading: boolean;
   setMe: (me: Me | null) => void;
   refresh: () => Promise<void>;
@@ -16,6 +18,12 @@ const AuthContext = createContext<AuthState | null>(null);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [me, setMe] = useState<Me | null>(null);
   const [loading, setLoading] = useState(true);
+  const [unread, setUnread] = useState(0);
+
+  const refreshUnread = useCallback(async () => {
+    const { data } = await api.GET("/api/notifications", { params: { query: { size: 1 } } });
+    setUnread(data?.unread ?? 0);
+  }, []);
 
   const refresh = useCallback(async () => {
     const { data } = await api.GET("/api/auth/me");
@@ -32,8 +40,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     void refresh();
   }, [refresh]);
 
+  useEffect(() => {
+    if (!me) return;
+    void refreshUnread();
+    const timer = setInterval(() => void refreshUnread(), 60_000);
+    return () => clearInterval(timer);
+  }, [me, refreshUnread]);
+
   return (
-    <AuthContext.Provider value={{ me, loading, setMe, refresh, signOut }}>{children}</AuthContext.Provider>
+    <AuthContext.Provider value={{ me, unread, refreshUnread, loading, setMe, refresh, signOut }}>{children}</AuthContext.Provider>
   );
 }
 

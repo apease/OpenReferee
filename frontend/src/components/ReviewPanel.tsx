@@ -8,7 +8,15 @@ type Rounds = Schemas["RoundsDto"];
 type Assignment = Schemas["EditorAssignmentDto"];
 
 /** The handling editor's view of a paper's review: rounds, invitations, deadlines and reviews. */
-export function ReviewPanel({ submissionId, onChange }: { submissionId: number; onChange: () => void }) {
+export function ReviewPanel({
+  submissionId,
+  status,
+  onChange,
+}: {
+  submissionId: number;
+  status: Schemas["SubmissionDto"]["status"];
+  onChange: () => void;
+}) {
   const [data, setData] = useState<Rounds | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -27,6 +35,16 @@ export function ReviewPanel({ submissionId, onChange }: { submissionId: number; 
   async function startRound() {
     setError(null);
     const res = await api.POST("/api/submissions/{submissionId}/rounds", { params: { path: { submissionId } } });
+    if (res.data) {
+      setData(res.data);
+      onChange();
+    } else setError(errorMessage(res.error, res.response));
+  }
+
+  async function closeRound() {
+    if (!confirm("Close this review round? Invitations still outstanding will be cancelled.")) return;
+    setError(null);
+    const res = await api.POST("/api/submissions/{submissionId}/rounds/close", { params: { path: { submissionId } } });
     if (res.data) {
       setData(res.data);
       onChange();
@@ -104,6 +122,13 @@ export function ReviewPanel({ submissionId, onChange }: { submissionId: number; 
                 </details>
               ))}
             {!round.closedAt && <InviteForm roundId={round.id} defaultDays={data.defaultReviewDays} onInvited={load} />}
+            {!round.closedAt && status === "UNDER_REVIEW" && (
+              <p>
+                <button type="button" className="secondary" onClick={() => void closeRound()}>
+                  Close review and move to decision
+                </button>
+              </p>
+            )}
           </div>
         ))}
     </>

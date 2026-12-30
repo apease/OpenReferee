@@ -26,7 +26,8 @@ public final class SubmissionDtos {
             @NotBlank @Size(max = 500) String title,
             @Size(max = 10000) String abstractText,
             @Size(max = 20) List<@Size(max = 100) String> keywords,
-            @NotNull @Size(max = 50) List<@Valid AuthorInput> authors) {}
+            @NotNull @Size(max = 50) List<@Valid AuthorInput> authors,
+            @Size(max = 50000) String responseToReviewers) {}
 
     public record AuthorDto(
             String name, @Schema(nullable = true) String email, String affiliation, boolean corresponding) {
@@ -41,6 +42,7 @@ public final class SubmissionDtos {
             String title,
             String abstractText,
             List<String> keywords,
+            String responseToReviewers,
             @Schema(nullable = true) String fileName,
             @Schema(nullable = true) Long fileSize,
             @Schema(nullable = true) String fileSha256,
@@ -49,7 +51,7 @@ public final class SubmissionDtos {
 
         static PaperVersionDto of(PaperVersion v) {
             return new PaperVersionDto(v.getVersionNo(), v.getTitle(), v.getAbstractText(), v.getKeywords(),
-                    v.getFileName(), v.getFileSize(), v.getFileSha256(), v.getCreatedAt(), v.getSubmittedAt());
+                    v.getResponseToReviewers(), v.getFileName(), v.getFileSize(), v.getFileSha256(), v.getCreatedAt(), v.getSubmittedAt());
         }
     }
 

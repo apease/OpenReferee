@@ -8,7 +8,13 @@ import org.springframework.util.unit.DataSize;
 /** Application settings under the {@code openreferee} prefix. */
 @ConfigurationProperties("openreferee")
 public record OpenRefereeProperties(
-        boolean registrationOpen, Bootstrap bootstrap, Storage storage, Uploads uploads, VirusScan virusScan) {
+        boolean registrationOpen,
+        String publicUrl,
+        Bootstrap bootstrap,
+        Storage storage,
+        Uploads uploads,
+        VirusScan virusScan,
+        Mail mail) {
 
     /** The administrator account created on first start when no administrator exists. */
     public record Bootstrap(String adminEmail, String adminPassword, String adminName) {}
@@ -24,6 +30,15 @@ public record OpenRefereeProperties(
             @DefaultValue("false") boolean createBucket) {}
 
     public record Uploads(@DefaultValue("50MB") DataSize maxSize) {}
+
+    /**
+     * Outgoing email. Messages are queued in the database and retried with growing delays; after
+     * {@code maxAttempts} failures a message is marked failed.
+     */
+    public record Mail(
+            @DefaultValue("OpenReferee <no-reply@openreferee.local>") String from,
+            @DefaultValue("10") int maxAttempts,
+            @DefaultValue("20") int batchSize) {}
 
     /** A clamd daemon that scans every upload. Disabling it is meant for development only. */
     public record VirusScan(

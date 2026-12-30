@@ -99,6 +99,7 @@ public final class ReviewDtos {
             String title,
             String abstractText,
             List<String> keywords,
+            String responseToReviewers,
             boolean authorsHidden,
             List<AuthorDto> authors,
             boolean fileAvailable,

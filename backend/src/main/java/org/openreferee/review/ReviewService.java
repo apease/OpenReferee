@@ -10,6 +10,8 @@ import java.util.stream.Collectors;
 import org.openreferee.audit.AuditAction;
 import org.openreferee.audit.AuditService;
 import org.openreferee.common.Errors;
+import org.openreferee.notification.NotificationKind;
+import org.openreferee.notification.NotificationService;
 import org.openreferee.review.ReviewDtos.AssignmentSummaryDto;
 import org.openreferee.review.ReviewDtos.EditorAssignmentDto;
 import org.openreferee.review.ReviewDtos.ReviewDto;
@@ -56,6 +58,7 @@ public class ReviewService {
     private final AppUserRepository users;
     private final AccessService access;
     private final AuditService audit;
+    private final NotificationService notifications;
 
     public ReviewService(
             ReviewRoundRepository rounds,
@@ -69,7 +72,8 @@ public class ReviewService {
             UserService userService,
             AppUserRepository users,
             AccessService access,
-            AuditService audit) {
+            AuditService audit,
+            NotificationService notifications) {
         this.rounds = rounds;
         this.assignments = assignments;
         this.reviews = reviews;
@@ -82,6 +86,7 @@ public class ReviewService {
         this.users = users;
         this.access = access;
         this.audit = audit;
+        this.notifications = notifications;
     }
 
     // ---- Editor actions ----
@@ -143,6 +148,18 @@ public class ReviewService {
         venues.ensureRole(s.getVenueId(), reviewer.getId(), VenueRole.REVIEWER, editor.id());
         audit.record(AuditAction.REVIEWER_INVITED, s.getVenueId(), "SUBMISSION", s.getId(),
                 Map.of("assignment", a.getId(), "reviewer", reviewer.getId(), "dueAt", due.toString()));
+        Venue venue = venues.get(s.getVenueId());
+        PaperVersion v = submissions.version(s, round.getVersionNo());
+        notifications.notify(reviewer, NotificationKind.REVIEW_INVITATION, "Invitation to review for " + venue.getName(),
+                """
+                You are invited to review "%s" for %s. The review is due by %s.
+
+                Abstract:
+                %s
+
+                Please accept or decline the invitation in OpenReferee."""
+                        .formatted(v.getTitle(), venue.getName(), day(due), v.getAbstractText()),
+                reviewPath(a));
         return editorView(a, reviewer, null);
     }
 
@@ -154,7 +171,7 @@ public class ReviewService {
         if (a.getStatus() != AssignmentStatus.INVITED && a.getStatus() != AssignmentStatus.ACCEPTED) {
             throw Errors.conflict("Only open invitations can be cancelled");
         }
-        a.setStatus(AssignmentStatus.CANCELLED);
+        cancelAndNotify(a, s);
         audit.record(AuditAction.INVITATION_CANCELLED, s.getVenueId(), "SUBMISSION", s.getId(),
                 Map.of("assignment", a.getId()));
         return editorView(a, userService.get(a.getReviewerId()), null);
@@ -172,7 +189,74 @@ public class ReviewService {
         a.setDueAt(dueAt);
         audit.record(AuditAction.REVIEW_DEADLINE_CHANGED, s.getVenueId(), "SUBMISSION", s.getId(),
                 Map.of("assignment", a.getId(), "dueAt", dueAt.toString()));
-        return editorView(a, userService.get(a.getReviewerId()), null);
+        AppUser reviewer = userService.get(a.getReviewerId());
+        notifications.notify(reviewer, NotificationKind.DEADLINE_CHANGED, "New review deadline: " + day(dueAt),
+                "The deadline for your review of \"%s\" is now %s."
+                        .formatted(titleOf(a), day(dueAt)),
+                reviewPath(a));
+        return editorView(a, reviewer, null);
+    }
+
+    /**
+     * Ends the open round and moves the paper to the decision stage. Invitations still outstanding
+     * are cancelled and their reviewers told; submitted reviews are kept.
+     */
+    @Transactional
+    public RoundsDto closeRound(long submissionId) {
+        Submission s = submissions.get(submissionId);
+        submissionAccess.requireEditor(s, "close review of");
+        if (s.getStatus() != SubmissionStatus.UNDER_REVIEW) {
+            throw Errors.conflict("This paper is not under review");
+        }
+        ReviewRound round = rounds.findBySubmissionIdAndClosedAtIsNull(submissionId)
+                .orElseThrow(() -> Errors.conflict("There is no open review round"));
+        assignments.findByRoundIdAndStatusIn(round.getId(),
+                        EnumSet.of(AssignmentStatus.INVITED, AssignmentStatus.ACCEPTED))
+                .forEach(a -> cancelAndNotify(a, s));
+        round.close(Instant.now());
+        submissions.changeStatus(s, SubmissionStatus.DECISION);
+        audit.record(AuditAction.REVIEW_ROUND_CLOSED, s.getVenueId(), "SUBMISSION", submissionId,
+                Map.of("round", round.getRoundNo()));
+        return roundsView(s, venues.get(s.getVenueId()));
+    }
+
+    /** The most recent round of the paper's current version, if it has been reviewed. */
+    public java.util.Optional<ReviewRound> latestRoundForCurrentVersion(Submission s) {
+        List<ReviewRound> list = rounds.findBySubmissionIdOrderByRoundNoAsc(s.getId());
+        return list.isEmpty() || list.getLast().getVersionNo() != s.getCurrentVersion()
+                ? java.util.Optional.empty()
+                : java.util.Optional.of(list.getLast());
+    }
+
+    private void cancelAndNotify(ReviewAssignment a, Submission s) {
+        a.setStatus(AssignmentStatus.CANCELLED);
+        notifications.notify(userService.get(a.getReviewerId()), NotificationKind.INVITATION_CANCELLED,
+                "Review no longer needed: " + titleOf(a),
+                "Your review of \"%s\" is no longer needed. Thank you for your time.".formatted(titleOf(a)), null);
+    }
+
+    private void notifyInviter(
+            ReviewAssignment a, Submission s, NotificationKind kind, String subject, String body) {
+        if (a.getInvitedBy() == null) {
+            return;
+        }
+        users.findById(a.getInvitedBy())
+                .filter(AppUser::isEnabled)
+                .ifPresent(editor -> notifications.notify(editor, kind, subject, body, "/submissions/" + s.getId()));
+    }
+
+    String titleOf(ReviewAssignment a) {
+        ReviewRound round = rounds.findById(a.getRoundId()).orElseThrow();
+        return submissions.version(submissions.get(round.getSubmissionId()), round.getVersionNo()).getTitle();
+    }
+
+    static String reviewPath(ReviewAssignment a) {
+        return "/reviews/" + a.getId();
+    }
+
+    static String day(Instant when) {
+        return java.time.format.DateTimeFormatter.ofPattern("d MMMM yyyy")
+                .format(when.atZone(java.time.ZoneOffset.UTC)) + " (UTC)";
     }
 
     // ---- Reviewer actions ----
@@ -210,6 +294,9 @@ public class ReviewService {
         a.respond(AssignmentStatus.ACCEPTED, null);
         audit.record(AuditAction.INVITATION_ACCEPTED, s.getVenueId(), "SUBMISSION", s.getId(),
                 Map.of("assignment", a.getId()));
+        notifyInviter(a, s, NotificationKind.INVITATION_RESPONSE, user.displayName() + " accepted a review invitation",
+                "%s accepted the invitation to review \"%s\", due %s."
+                        .formatted(user.displayName(), titleOf(a), day(a.getDueAt())));
         return reviewerView(a);
     }
 
@@ -226,6 +313,10 @@ public class ReviewService {
         }
         audit.record(AuditAction.INVITATION_DECLINED, s.getVenueId(), "SUBMISSION", s.getId(),
                 Map.of("assignment", a.getId(), "conflict", conflict));
+        notifyInviter(a, s, NotificationKind.INVITATION_RESPONSE, user.displayName() + " declined a review invitation",
+                "%s declined the invitation to review \"%s\".%s%s".formatted(user.displayName(), titleOf(a),
+                        conflict ? " They declared a conflict of interest." : "",
+                        a.getDeclineReason() == null ? "" : "\n\nReason: " + a.getDeclineReason()));
         return reviewerView(a);
     }
 
@@ -263,6 +354,9 @@ public class ReviewService {
         Submission s = submissions.get(round.getSubmissionId());
         audit.record(AuditAction.REVIEW_SUBMITTED, s.getVenueId(), "SUBMISSION", s.getId(),
                 Map.of("assignment", a.getId(), "recommendation", review.getRecommendation()));
+        String reviewerName = access.currentUser().displayName();
+        notifyInviter(a, s, NotificationKind.REVIEW_SUBMITTED, "Review submitted: " + titleOf(a),
+                "%s submitted a review of \"%s\" (round %d).".formatted(reviewerName, titleOf(a), round.getRoundNo()));
         return reviewerView(a);
     }
 
@@ -313,7 +407,8 @@ public class ReviewService {
         ReviewDto review = reviews.findByAssignmentId(a.getId()).map(ReviewDto::of).orElse(null);
         return new ReviewerAssignmentDto(a.getId(), a.getStatus(), a.getInvitedAt(), a.getDueAt(),
                 a.isOverdue(Instant.now()), venue.getName(), venue.getAnonymity(), s.getId(), round.getRoundNo(),
-                round.getVersionNo(), v.getTitle(), v.getAbstractText(), v.getKeywords(), hidden, byline,
+                round.getVersionNo(), v.getTitle(), v.getAbstractText(), v.getKeywords(), v.getResponseToReviewers(),
+                hidden, byline,
                 active && v.hasFile(), round.getCriteria(), review,
                 a.getStatus() == AssignmentStatus.INVITED && round.isOpen(),
                 a.getStatus() == AssignmentStatus.ACCEPTED && round.isOpen());

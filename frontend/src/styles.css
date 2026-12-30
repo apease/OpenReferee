@@ -355,3 +355,45 @@ form.compact button {
 h4 {
   margin: 1rem 0 0.25rem;
 }
+
+.badge {
+  display: inline-block;
+  margin-left: 0.3rem;
+  min-width: 1.3rem;
+  padding: 0 0.35rem;
+  border-radius: 999px;
+  background: var(--danger);
+  color: #fff;
+  font-size: 0.8em;
+  text-align: center;
+}
+
+ul.inbox {
+  list-style: none;
+  padding: 0;
+}
+
+ul.inbox li {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 0.75rem 1rem;
+  margin-bottom: 0.75rem;
+}
+
+ul.inbox li.unread {
+  border-left: 4px solid var(--accent);
+}
+
+.inbox-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.letter {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 0.75rem 1rem;
+}

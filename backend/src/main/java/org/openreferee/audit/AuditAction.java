@@ -32,6 +32,8 @@ public enum AuditAction {
     INVITATION_CANCELLED,
     REVIEW_DEADLINE_CHANGED,
     REVIEW_SUBMITTED,
+    REVIEW_ROUND_CLOSED,
+    DECISION_RECORDED,
     /** An administrator used powers beyond their own venue roles. */
     ADMIN_OVERRIDE
 }

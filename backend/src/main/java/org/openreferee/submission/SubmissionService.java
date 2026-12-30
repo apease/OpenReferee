@@ -15,6 +15,8 @@ import org.openreferee.audit.AuditService;
 import org.openreferee.common.Errors;
 import org.openreferee.common.OpenRefereeProperties;
 import org.openreferee.file.FileStorage;
+import org.openreferee.notification.NotificationKind;
+import org.openreferee.notification.NotificationService;
 import org.openreferee.file.VirusScanner;
 import org.openreferee.security.AccessService;
 import org.openreferee.security.AppUserPrincipal;
@@ -58,6 +60,7 @@ public class SubmissionService {
     private final FileStorage storage;
     private final VirusScanner scanner;
     private final OpenRefereeProperties properties;
+    private final NotificationService notifications;
 
     public SubmissionService(
             SubmissionRepository submissions,
@@ -71,7 +74,8 @@ public class SubmissionService {
             AuditService audit,
             FileStorage storage,
             VirusScanner scanner,
-            OpenRefereeProperties properties) {
+            OpenRefereeProperties properties,
+            NotificationService notifications) {
         this.submissions = submissions;
         this.versions = versions;
         this.authors = authors;
@@ -84,6 +88,7 @@ public class SubmissionService {
         this.storage = storage;
         this.scanner = scanner;
         this.properties = properties;
+        this.notifications = notifications;
     }
 
     public Submission get(long submissionId) {
@@ -131,6 +136,9 @@ public class SubmissionService {
             submissionAccess.requireEditor(s, "edit details of");
         }
         v.setContent(req.title(), req.abstractText(), req.keywords());
+        if (req.responseToReviewers() != null) {
+            v.setResponseToReviewers(req.responseToReviewers());
+        }
         replaceAuthors(s.getId(), req.authors());
         audit.record(AuditAction.SUBMISSION_UPDATED, s.getVenueId(), "SUBMISSION", s.getId(),
                 Map.of("version", v.getVersionNo(), "by", asOwner ? "submitter" : "editor"));
@@ -222,7 +230,32 @@ public class SubmissionService {
         }
         audit.record(AuditAction.SUBMISSION_SUBMITTED, s.getVenueId(), "SUBMISSION", s.getId(),
                 Map.of("version", v.getVersionNo(), "sha256", v.getFileSha256()));
+        notifySubmitted(s, v);
         return s;
+    }
+
+    private void notifySubmitted(Submission s, PaperVersion v) {
+        boolean revision = v.getVersionNo() > 1;
+        String venue = venueService.get(s.getVenueId()).getName();
+        String path = "/submissions/" + s.getId();
+        AppUser submitter = users.findById(s.getSubmitterId()).orElseThrow();
+        notifications.notify(submitter,
+                revision ? NotificationKind.REVISION_RECEIVED : NotificationKind.SUBMISSION_RECEIVED,
+                (revision ? "Revision received: " : "Submission received: ") + v.getTitle(),
+                """
+                %s has received %s of "%s" (submission %d). You can follow its progress in OpenReferee."""
+                        .formatted(venue, revision ? "version " + v.getVersionNo() : "your submission", v.getTitle(),
+                                s.getId()),
+                path);
+        for (AppUser editor : submissionAccess.handlingEditors(s)) {
+            notifications.notify(editor, NotificationKind.NEW_SUBMISSION,
+                    (revision ? "Revised paper to handle: " : "New submission to handle: ") + v.getTitle(),
+                    """
+                    %s has a %s: "%s" (submission %d, version %d)."""
+                            .formatted(venue, revision ? "revised paper" : "new submission", v.getTitle(), s.getId(),
+                                    v.getVersionNo()),
+                    path);
+        }
     }
 
     /** Deletes a draft that was never submitted, with its uploaded file. */

@@ -1,0 +1,15 @@
+package org.openreferee.notification;
+
+public enum NotificationKind {
+    SUBMISSION_RECEIVED,
+    REVISION_RECEIVED,
+    NEW_SUBMISSION,
+    REVIEW_INVITATION,
+    INVITATION_CANCELLED,
+    DEADLINE_CHANGED,
+    INVITATION_RESPONSE,
+    REVIEW_SUBMITTED,
+    REVIEW_REMINDER,
+    REVIEW_OVERDUE,
+    DECISION
+}

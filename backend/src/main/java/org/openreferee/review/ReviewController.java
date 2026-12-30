@@ -42,6 +42,12 @@ public class ReviewController {
         return service.startRound(submissionId);
     }
 
+    /** Ends the open round, cancelling outstanding invitations, and moves the paper to decision. */
+    @PostMapping("/api/submissions/{submissionId}/rounds/close")
+    public RoundsDto closeReviewRound(@PathVariable long submissionId) {
+        return service.closeRound(submissionId);
+    }
+
     @PostMapping("/api/rounds/{roundId}/assignments")
     @ResponseStatus(HttpStatus.CREATED)
     public EditorAssignmentDto inviteReviewer(@PathVariable long roundId, @Valid @RequestBody InviteRequest req) {

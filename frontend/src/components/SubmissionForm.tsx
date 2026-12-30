@@ -12,9 +12,11 @@ export function SubmissionForm({
   initial,
   submitLabel,
   onSave,
+  isRevision = false,
 }: {
   initial?: Request;
   submitLabel: string;
+  isRevision?: boolean;
   onSave: (req: Request) => Promise<string | null>;
 }) {
   const [title, setTitle] = useState(initial?.title ?? "");
@@ -28,6 +30,7 @@ export function SubmissionForm({
       corresponding: a.corresponding ?? false,
     })) ?? [{ ...emptyAuthor, corresponding: true }],
   );
+  const [response, setResponse] = useState(initial?.responseToReviewers ?? "");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -53,6 +56,7 @@ export function SubmissionForm({
           .map((k) => k.trim())
           .filter(Boolean),
         authors: authors.map((a) => ({ ...a, email: a.email || undefined })),
+        responseToReviewers: isRevision ? response : undefined,
       }),
     );
     setBusy(false);
@@ -122,6 +126,13 @@ export function SubmissionForm({
           Add author
         </button>
       </fieldset>
+
+      {isRevision && (
+        <label>
+          Response to the reviewers <span className="hint">(how you addressed each comment; shown to the editor and reviewers)</span>
+          <textarea rows={8} value={response} onChange={(e) => setResponse(e.target.value)} />
+        </label>
+      )}
 
       <ErrorMessage message={error} />
       <button type="submit" disabled={busy}>

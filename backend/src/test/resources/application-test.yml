@@ -1,4 +1,7 @@
 openreferee:
+  public-url: http://openreferee.test
+  jobs:
+    enabled: false
   bootstrap:
     admin-email: admin@example.org
     admin-password: admin-password-123

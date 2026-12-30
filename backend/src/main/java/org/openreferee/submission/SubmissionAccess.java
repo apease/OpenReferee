@@ -3,6 +3,11 @@ package org.openreferee.submission;
 import org.openreferee.review.ReviewAssignmentRepository;
 import org.openreferee.security.AccessService;
 import org.openreferee.security.AppUserPrincipal;
+import java.util.List;
+import org.openreferee.user.AppUser;
+import org.openreferee.user.AppUserRepository;
+import org.openreferee.venue.RoleAssignment;
+import org.openreferee.venue.RoleAssignmentRepository;
 import org.openreferee.venue.VenueRole;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
@@ -19,16 +24,33 @@ public class SubmissionAccess {
     private final AuthorRepository authors;
     private final ConflictRepository conflicts;
     private final ReviewAssignmentRepository assignments;
+    private final RoleAssignmentRepository roles;
+    private final AppUserRepository users;
 
     public SubmissionAccess(
             AccessService access,
             AuthorRepository authors,
             ConflictRepository conflicts,
-            ReviewAssignmentRepository assignments) {
+            ReviewAssignmentRepository assignments,
+            RoleAssignmentRepository roles,
+            AppUserRepository users) {
         this.access = access;
         this.authors = authors;
         this.conflicts = conflicts;
         this.assignments = assignments;
+        this.roles = roles;
+        this.users = users;
+    }
+
+    /** The venue's enabled editors who may handle this submission, leaving out anyone conflicted. */
+    public List<AppUser> handlingEditors(Submission s) {
+        var ids = roles.findByVenueIdAndRole(s.getVenueId(), VenueRole.EDITOR).stream()
+                .map(RoleAssignment::getUserId)
+                .toList();
+        return users.findAllById(ids).stream()
+                .filter(AppUser::isEnabled)
+                .filter(u -> !hasConflict(s, u.getId(), u.getEmail()))
+                .toList();
     }
 
     public boolean isOwner(Submission s, AppUserPrincipal user) {

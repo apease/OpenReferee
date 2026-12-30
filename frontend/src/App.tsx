@@ -1,5 +1,5 @@
 import { BrowserRouter, Navigate, Route, Routes } from "react-router";
-import { AuthProvider } from "./auth";
+import { AuthProvider, useAuth } from "./auth";
 import { RequireAuth } from "./components/Guards";
 import { Layout } from "./components/Layout";
 import { AccountPage } from "./pages/AccountPage";
@@ -8,6 +8,7 @@ import { UsersPage } from "./pages/admin/UsersPage";
 import { VenuesPage } from "./pages/admin/VenuesPage";
 import { HomePage } from "./pages/HomePage";
 import { LoginPage } from "./pages/LoginPage";
+import { NotificationsPage } from "./pages/NotificationsPage";
 import { RegisterPage } from "./pages/RegisterPage";
 import { VenuePeoplePage } from "./pages/VenuePeoplePage";
 import { VenueSettingsPage } from "./pages/VenueSettingsPage";
@@ -33,6 +34,7 @@ export function App() {
             <Route path="/venues/:venueId/settings" element={<RequireAuth><VenueSettingsPage /></RequireAuth>} />
             <Route path="/venues/:venueId/submissions" element={<RequireAuth><VenueSubmissionsPage /></RequireAuth>} />
             <Route path="/venues/:venueId/submit" element={<RequireAuth><NewSubmissionPage /></RequireAuth>} />
+            <Route path="/notifications" element={<RequireAuth><Inbox /></RequireAuth>} />
             <Route path="/reviews" element={<RequireAuth><MyReviewsPage /></RequireAuth>} />
             <Route path="/reviews/:assignmentId" element={<RequireAuth><ReviewPage /></RequireAuth>} />
             <Route path="/submit" element={<RequireAuth><SubmitPage /></RequireAuth>} />
@@ -47,4 +49,9 @@ export function App() {
       </BrowserRouter>
     </AuthProvider>
   );
+}
+
+function Inbox() {
+  const { refreshUnread } = useAuth();
+  return <NotificationsPage onChange={() => void refreshUnread()} />;
 }

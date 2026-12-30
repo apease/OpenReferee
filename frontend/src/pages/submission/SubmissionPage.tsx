@@ -3,6 +3,7 @@ import { useNavigate, useParams } from "react-router";
 import { api, errorMessage, type Schemas } from "../../api/client";
 import { BlindNotice } from "../../components/BlindNotice";
 import { ConflictsPanel } from "../../components/ConflictsPanel";
+import { DecisionList, DecisionPanel } from "../../components/DecisionPanel";
 import { ReviewPanel } from "../../components/ReviewPanel";
 import { useAuth } from "../../auth";
 import { ErrorMessage } from "../../components/ErrorMessage";
@@ -56,11 +57,19 @@ export function SubmissionPage() {
       </p>
       <ErrorMessage message={error} />
 
+      {s.status === "REVISION_REQUESTED" && s.permissions.submit && (
+        <p className="notice" role="note">
+          A revision has been requested. Read the decision below, then edit the details, add your response to the
+          reviewers, upload the revised PDF and submit version {s.currentVersion}.
+        </p>
+      )}
+
       {editing ? (
         <>
           <h2>Edit details</h2>
           <SubmissionForm
             submitLabel="Save"
+            isRevision={current.versionNo > 1}
             initial={{ ...current, authors: s.authors.map((a) => ({ ...a, email: a.email ?? undefined })) }}
             onSave={async (body) => {
               const { data, error, response } = await api.PUT("/api/submissions/{submissionId}", { ...path, body });
@@ -81,6 +90,12 @@ export function SubmissionPage() {
           <h2>Abstract</h2>
           <p className="prewrap">{current.abstractText || <em>None yet.</em>}</p>
           {current.keywords.length > 0 && <p>Keywords: {current.keywords.join(", ")}</p>}
+          {current.responseToReviewers && (
+            <>
+              <h2>Response to the reviewers</h2>
+              <p className="prewrap">{current.responseToReviewers}</p>
+            </>
+          )}
           <h2>Authors</h2>
           <ol>
             {s.authors.map((a, i) => (
@@ -144,7 +159,11 @@ export function SubmissionPage() {
         </tbody>
       </table>
 
-      {p.handle && <ReviewPanel submissionId={s.id} onChange={() => void load()} />}
+      {p.handle && <ReviewPanel submissionId={s.id} status={s.status} onChange={() => void load()} />}
+
+      {p.handle && <DecisionPanel submissionId={s.id} status={s.status} onDecided={() => void load()} />}
+
+      <DecisionList submissionId={s.id} status={s.status} />
 
       {(p.handle || s.submitterId === me?.id) && (
         <ConflictsPanel submissionId={s.id} asOwner={s.submitterId === me?.id} />

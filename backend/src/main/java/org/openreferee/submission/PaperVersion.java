@@ -30,6 +30,7 @@ public class PaperVersion {
     private String abstractText = "";
 
     private String keywords = "";
+    private String responseToReviewers = "";
     private String fileKey;
     private String fileName;
     private Long fileSize;
@@ -59,6 +60,14 @@ public class PaperVersion {
         this.keywords = keywords == null
                 ? ""
                 : String.join("\n", keywords.stream().map(String::strip).filter(k -> !k.isEmpty()).toList());
+    }
+
+    public void setResponseToReviewers(String response) {
+        this.responseToReviewers = response == null ? "" : response.strip();
+    }
+
+    public String getResponseToReviewers() {
+        return responseToReviewers;
     }
 
     public void setFile(String key, String name, long size, String sha256) {

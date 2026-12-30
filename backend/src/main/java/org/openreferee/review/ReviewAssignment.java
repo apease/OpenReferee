@@ -29,6 +29,8 @@ public class ReviewAssignment {
     private Instant respondedAt;
     private Instant dueAt;
     private String declineReason;
+    private Instant reminderSentAt;
+    private Instant overdueNoticeSentAt;
 
     protected ReviewAssignment() {}
 
@@ -45,7 +47,7 @@ public class ReviewAssignment {
         this.invitedAt = Instant.now();
         this.respondedAt = null;
         this.declineReason = null;
-        this.dueAt = dueAt;
+        setDueAt(dueAt);
     }
 
     /** True if the reviewer has agreed to review but has not yet submitted, and the deadline has passed. */
@@ -91,8 +93,23 @@ public class ReviewAssignment {
         return dueAt;
     }
 
+    /** Sets the deadline; reminders are sent again relative to the new one. */
     public void setDueAt(Instant dueAt) {
         this.dueAt = dueAt;
+        this.reminderSentAt = null;
+        this.overdueNoticeSentAt = null;
+    }
+
+    public Long getInvitedBy() {
+        return invitedBy;
+    }
+
+    public void markReminderSent(Instant when) {
+        this.reminderSentAt = when;
+    }
+
+    public void markOverdueNoticeSent(Instant when) {
+        this.overdueNoticeSentAt = when;
     }
 
     public String getDeclineReason() {

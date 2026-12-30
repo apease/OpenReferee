@@ -2,7 +2,7 @@ import { NavLink, Outlet, useNavigate } from "react-router";
 import { useAuth } from "../auth";
 
 export function Layout() {
-  const { me, signOut } = useAuth();
+  const { me, unread, signOut } = useAuth();
   const navigate = useNavigate();
 
   return (
@@ -26,6 +26,9 @@ export function Layout() {
                 <NavLink to="/admin/audit">Audit log</NavLink>
               </>
             )}
+            <NavLink to="/notifications" aria-label={`Notifications, ${unread} unread`}>
+              Notifications{unread > 0 && <span className="badge">{unread}</span>}
+            </NavLink>
             <NavLink to="/account">{me.displayName}</NavLink>
             <button
               type="button"

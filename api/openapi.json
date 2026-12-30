@@ -417,6 +417,33 @@
         }
       }
     },
+    "/api/submissions/{submissionId}/rounds/close" : {
+      "post" : {
+        "tags" : [ "review-controller" ],
+        "operationId" : "closeReviewRound",
+        "parameters" : [ {
+          "name" : "submissionId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RoundsDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/submissions/{submissionId}/file" : {
       "post" : {
         "tags" : [ "submission-controller" ],
@@ -453,6 +480,71 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/SubmissionDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/submissions/{submissionId}/decisions" : {
+      "get" : {
+        "tags" : [ "decision-controller" ],
+        "operationId" : "listDecisions",
+        "parameters" : [ {
+          "name" : "submissionId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/DecisionDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "decision-controller" ],
+        "operationId" : "recordDecision",
+        "parameters" : [ {
+          "name" : "submissionId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/DecisionRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DecisionDto"
                 }
               }
             }
@@ -558,6 +650,37 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/api/notifications/{notificationId}/read" : {
+      "post" : {
+        "tags" : [ "notification-controller" ],
+        "operationId" : "markNotificationRead",
+        "parameters" : [ {
+          "name" : "notificationId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      }
+    },
+    "/api/notifications/read-all" : {
+      "post" : {
+        "tags" : [ "notification-controller" ],
+        "operationId" : "markAllNotificationsRead",
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
           }
         }
       }
@@ -1011,6 +1134,68 @@
         }
       }
     },
+    "/api/submissions/{submissionId}/decision-options" : {
+      "get" : {
+        "tags" : [ "decision-controller" ],
+        "operationId" : "getDecisionOptions",
+        "parameters" : [ {
+          "name" : "submissionId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DecisionOptionsDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/submissions/{submissionId}/decision-letter" : {
+      "get" : {
+        "tags" : [ "decision-controller" ],
+        "operationId" : "draftDecisionLetter",
+        "parameters" : [ {
+          "name" : "submissionId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "name" : "outcome",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "ACCEPT", "MINOR_REVISION", "MAJOR_REVISION", "REJECT" ]
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LetterDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/submissions/mine" : {
       "get" : {
         "tags" : [ "submission-controller" ],
@@ -1025,6 +1210,34 @@
                   "items" : {
                     "$ref" : "#/components/schemas/SubmissionSummaryDto"
                   }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/notifications" : {
+      "get" : {
+        "tags" : [ "notification-controller" ],
+        "operationId" : "listNotifications",
+        "parameters" : [ {
+          "name" : "size",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 50
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/InboxDto"
                 }
               }
             }
@@ -1126,7 +1339,7 @@
           "required" : false,
           "schema" : {
             "type" : "string",
-            "enum" : [ "BOOTSTRAP_ADMIN", "LOGIN", "LOGIN_FAILED", "LOGOUT", "USER_REGISTERED", "USER_CREATED", "USER_UPDATED", "PASSWORD_CHANGED", "VENUE_CREATED", "VENUE_UPDATED", "ROLE_GRANTED", "ROLE_REVOKED", "SUBMISSION_CREATED", "SUBMISSION_UPDATED", "SUBMISSION_DELETED", "SUBMISSION_SUBMITTED", "SUBMISSION_STATUS_CHANGED", "FILE_UPLOADED", "FILE_REJECTED", "FILE_DOWNLOADED", "CONFLICT_DECLARED", "CONFLICT_REMOVED", "REVIEW_ROUND_STARTED", "REVIEWER_INVITED", "INVITATION_ACCEPTED", "INVITATION_DECLINED", "INVITATION_CANCELLED", "REVIEW_DEADLINE_CHANGED", "REVIEW_SUBMITTED", "ADMIN_OVERRIDE" ]
+            "enum" : [ "BOOTSTRAP_ADMIN", "LOGIN", "LOGIN_FAILED", "LOGOUT", "USER_REGISTERED", "USER_CREATED", "USER_UPDATED", "PASSWORD_CHANGED", "VENUE_CREATED", "VENUE_UPDATED", "ROLE_GRANTED", "ROLE_REVOKED", "SUBMISSION_CREATED", "SUBMISSION_UPDATED", "SUBMISSION_DELETED", "SUBMISSION_SUBMITTED", "SUBMISSION_STATUS_CHANGED", "FILE_UPLOADED", "FILE_REJECTED", "FILE_DOWNLOADED", "CONFLICT_DECLARED", "CONFLICT_REMOVED", "REVIEW_ROUND_STARTED", "REVIEWER_INVITED", "INVITATION_ACCEPTED", "INVITATION_DECLINED", "INVITATION_CANCELLED", "REVIEW_DEADLINE_CHANGED", "REVIEW_SUBMITTED", "REVIEW_ROUND_CLOSED", "DECISION_RECORDED", "ADMIN_OVERRIDE" ]
           }
         }, {
           "name" : "actorId",
@@ -1314,6 +1527,11 @@
             },
             "maxItems" : 50,
             "minItems" : 0
+          },
+          "responseToReviewers" : {
+            "type" : "string",
+            "maxLength" : 50000,
+            "minLength" : 0
           }
         },
         "required" : [ "authors", "title" ]
@@ -1355,6 +1573,9 @@
               "type" : "string"
             }
           },
+          "responseToReviewers" : {
+            "type" : "string"
+          },
           "fileName" : {
             "type" : [ "string", "null" ]
           },
@@ -1374,7 +1595,7 @@
             "format" : "date-time"
           }
         },
-        "required" : [ "abstractText", "createdAt", "fileName", "fileSha256", "fileSize", "keywords", "submittedAt", "title", "versionNo" ]
+        "required" : [ "abstractText", "createdAt", "fileName", "fileSha256", "fileSize", "keywords", "responseToReviewers", "submittedAt", "title", "versionNo" ]
       },
       "ReviewCriterion" : {
         "type" : "object",
@@ -1641,6 +1862,9 @@
               "type" : "string"
             }
           },
+          "responseToReviewers" : {
+            "type" : "string"
+          },
           "authorsHidden" : {
             "type" : "boolean"
           },
@@ -1670,7 +1894,7 @@
             "type" : "boolean"
           }
         },
-        "required" : [ "abstractText", "anonymity", "authors", "authorsHidden", "canEditReview", "canRespond", "criteria", "dueAt", "fileAvailable", "id", "invitedAt", "keywords", "overdue", "review", "roundNo", "status", "submissionId", "title", "venueName", "versionNo" ]
+        "required" : [ "abstractText", "anonymity", "authors", "authorsHidden", "canEditReview", "canRespond", "criteria", "dueAt", "fileAvailable", "id", "invitedAt", "keywords", "overdue", "responseToReviewers", "review", "roundNo", "status", "submissionId", "title", "venueName", "versionNo" ]
       },
       "CreateVenueRequest" : {
         "type" : "object",
@@ -1853,6 +2077,75 @@
           }
         },
         "required" : [ "canStartRound", "defaultReviewDays", "rounds" ]
+      },
+      "DecisionRequest" : {
+        "type" : "object",
+        "properties" : {
+          "outcome" : {
+            "type" : "string",
+            "enum" : [ "ACCEPT", "MINOR_REVISION", "MAJOR_REVISION", "REJECT" ]
+          },
+          "letter" : {
+            "type" : "string",
+            "maxLength" : 50000,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "letter", "outcome" ]
+      },
+      "AuthorReviewDto" : {
+        "type" : "object",
+        "properties" : {
+          "label" : {
+            "type" : "string"
+          },
+          "reviewerName" : {
+            "type" : [ "string", "null" ]
+          },
+          "commentsToAuthor" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "commentsToAuthor", "label", "reviewerName" ]
+      },
+      "DecisionDto" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "versionNo" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "roundNo" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "outcome" : {
+            "type" : "string",
+            "enum" : [ "ACCEPT", "MINOR_REVISION", "MAJOR_REVISION", "REJECT" ]
+          },
+          "letter" : {
+            "type" : "string"
+          },
+          "decidedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "releasedAt" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time"
+          },
+          "reviews" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/AuthorReviewDto"
+            }
+          }
+        },
+        "required" : [ "decidedAt", "id", "letter", "outcome", "releasedAt", "reviews", "roundNo", "versionNo" ]
       },
       "ConflictRequest" : {
         "type" : "object",
@@ -2181,6 +2474,75 @@
         },
         "required" : [ "authorNames", "createdAt", "currentVersion", "id", "status", "submittedAt", "submitterName", "title", "venueId", "venueName" ]
       },
+      "DecisionOptionsDto" : {
+        "type" : "object",
+        "properties" : {
+          "outcomes" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "enum" : [ "ACCEPT", "MINOR_REVISION", "MAJOR_REVISION", "REJECT" ]
+            }
+          }
+        },
+        "required" : [ "outcomes" ]
+      },
+      "LetterDto" : {
+        "type" : "object",
+        "properties" : {
+          "letter" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "letter" ]
+      },
+      "InboxDto" : {
+        "type" : "object",
+        "properties" : {
+          "unread" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/NotificationDto"
+            }
+          }
+        },
+        "required" : [ "items", "unread" ]
+      },
+      "NotificationDto" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "SUBMISSION_RECEIVED", "REVISION_RECEIVED", "NEW_SUBMISSION", "REVIEW_INVITATION", "INVITATION_CANCELLED", "DEADLINE_CHANGED", "INVITATION_RESPONSE", "REVIEW_SUBMITTED", "REVIEW_REMINDER", "REVIEW_OVERDUE", "DECISION" ]
+          },
+          "subject" : {
+            "type" : "string"
+          },
+          "body" : {
+            "type" : "string"
+          },
+          "link" : {
+            "type" : [ "string", "null" ]
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "readAt" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time"
+          }
+        },
+        "required" : [ "body", "createdAt", "id", "kind", "link", "readAt", "subject" ]
+      },
       "CsrfTokenDto" : {
         "type" : "object",
         "properties" : {
@@ -2272,7 +2634,7 @@
           },
           "action" : {
             "type" : "string",
-            "enum" : [ "BOOTSTRAP_ADMIN", "LOGIN", "LOGIN_FAILED", "LOGOUT", "USER_REGISTERED", "USER_CREATED", "USER_UPDATED", "PASSWORD_CHANGED", "VENUE_CREATED", "VENUE_UPDATED", "ROLE_GRANTED", "ROLE_REVOKED", "SUBMISSION_CREATED", "SUBMISSION_UPDATED", "SUBMISSION_DELETED", "SUBMISSION_SUBMITTED", "SUBMISSION_STATUS_CHANGED", "FILE_UPLOADED", "FILE_REJECTED", "FILE_DOWNLOADED", "CONFLICT_DECLARED", "CONFLICT_REMOVED", "REVIEW_ROUND_STARTED", "REVIEWER_INVITED", "INVITATION_ACCEPTED", "INVITATION_DECLINED", "INVITATION_CANCELLED", "REVIEW_DEADLINE_CHANGED", "REVIEW_SUBMITTED", "ADMIN_OVERRIDE" ]
+            "enum" : [ "BOOTSTRAP_ADMIN", "LOGIN", "LOGIN_FAILED", "LOGOUT", "USER_REGISTERED", "USER_CREATED", "USER_UPDATED", "PASSWORD_CHANGED", "VENUE_CREATED", "VENUE_UPDATED", "ROLE_GRANTED", "ROLE_REVOKED", "SUBMISSION_CREATED", "SUBMISSION_UPDATED", "SUBMISSION_DELETED", "SUBMISSION_SUBMITTED", "SUBMISSION_STATUS_CHANGED", "FILE_UPLOADED", "FILE_REJECTED", "FILE_DOWNLOADED", "CONFLICT_DECLARED", "CONFLICT_REMOVED", "REVIEW_ROUND_STARTED", "REVIEWER_INVITED", "INVITATION_ACCEPTED", "INVITATION_DECLINED", "INVITATION_CANCELLED", "REVIEW_DEADLINE_CHANGED", "REVIEW_SUBMITTED", "REVIEW_ROUND_CLOSED", "DECISION_RECORDED", "ADMIN_OVERRIDE" ]
           },
           "venueId" : {
             "type" : [ "integer", "null" ],

@@ -132,6 +132,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/submissions/{submissionId}/rounds/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["closeReviewRound"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/submissions/{submissionId}/file": {
         parameters: {
             query?: never;
@@ -142,6 +158,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["uploadSubmissionFile"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/submissions/{submissionId}/decisions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listDecisions"];
+        put?: never;
+        post: operations["recordDecision"];
         delete?: never;
         options?: never;
         head?: never;
@@ -174,6 +206,38 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["inviteReviewer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/notifications/{notificationId}/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["markNotificationRead"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/notifications/read-all": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["markAllNotificationsRead"];
         delete?: never;
         options?: never;
         head?: never;
@@ -388,6 +452,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/submissions/{submissionId}/decision-options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getDecisionOptions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/submissions/{submissionId}/decision-letter": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["draftDecisionLetter"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/submissions/mine": {
         parameters: {
             query?: never;
@@ -396,6 +492,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["listMySubmissions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/notifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listNotifications"];
         put?: never;
         post?: never;
         delete?: never;
@@ -532,6 +644,7 @@ export interface components {
             abstractText?: string;
             keywords?: string[];
             authors: components["schemas"]["AuthorInput"][];
+            responseToReviewers?: string;
         };
         AuthorDto: {
             name: string;
@@ -545,6 +658,7 @@ export interface components {
             title: string;
             abstractText: string;
             keywords: string[];
+            responseToReviewers: string;
             fileName: string | null;
             /** Format: int64 */
             fileSize: number | null;
@@ -652,6 +766,7 @@ export interface components {
             title: string;
             abstractText: string;
             keywords: string[];
+            responseToReviewers: string;
             authorsHidden: boolean;
             authors: components["schemas"]["AuthorDto"][];
             fileAvailable: boolean;
@@ -728,6 +843,32 @@ export interface components {
             /** Format: int32 */
             defaultReviewDays: number;
             rounds: components["schemas"]["RoundDto"][];
+        };
+        DecisionRequest: {
+            /** @enum {string} */
+            outcome: "ACCEPT" | "MINOR_REVISION" | "MAJOR_REVISION" | "REJECT";
+            letter: string;
+        };
+        AuthorReviewDto: {
+            label: string;
+            reviewerName: string | null;
+            commentsToAuthor: string;
+        };
+        DecisionDto: {
+            /** Format: int64 */
+            id: number;
+            /** Format: int32 */
+            versionNo: number;
+            /** Format: int32 */
+            roundNo: number | null;
+            /** @enum {string} */
+            outcome: "ACCEPT" | "MINOR_REVISION" | "MAJOR_REVISION" | "REJECT";
+            letter: string;
+            /** Format: date-time */
+            decidedAt: string;
+            /** Format: date-time */
+            releasedAt: string | null;
+            reviews: components["schemas"]["AuthorReviewDto"][];
         };
         ConflictRequest: {
             /** Format: email */
@@ -841,6 +982,30 @@ export interface components {
             /** Format: date-time */
             submittedAt: string | null;
         };
+        DecisionOptionsDto: {
+            outcomes: ("ACCEPT" | "MINOR_REVISION" | "MAJOR_REVISION" | "REJECT")[];
+        };
+        LetterDto: {
+            letter: string;
+        };
+        InboxDto: {
+            /** Format: int64 */
+            unread: number;
+            items: components["schemas"]["NotificationDto"][];
+        };
+        NotificationDto: {
+            /** Format: int64 */
+            id: number;
+            /** @enum {string} */
+            kind: "SUBMISSION_RECEIVED" | "REVISION_RECEIVED" | "NEW_SUBMISSION" | "REVIEW_INVITATION" | "INVITATION_CANCELLED" | "DEADLINE_CHANGED" | "INVITATION_RESPONSE" | "REVIEW_SUBMITTED" | "REVIEW_REMINDER" | "REVIEW_OVERDUE" | "DECISION";
+            subject: string;
+            body: string;
+            link: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            readAt: string | null;
+        };
         CsrfTokenDto: {
             headerName: string;
             token: string;
@@ -878,7 +1043,7 @@ export interface components {
             actorId: number | null;
             actorEmail: string | null;
             /** @enum {string} */
-            action: "BOOTSTRAP_ADMIN" | "LOGIN" | "LOGIN_FAILED" | "LOGOUT" | "USER_REGISTERED" | "USER_CREATED" | "USER_UPDATED" | "PASSWORD_CHANGED" | "VENUE_CREATED" | "VENUE_UPDATED" | "ROLE_GRANTED" | "ROLE_REVOKED" | "SUBMISSION_CREATED" | "SUBMISSION_UPDATED" | "SUBMISSION_DELETED" | "SUBMISSION_SUBMITTED" | "SUBMISSION_STATUS_CHANGED" | "FILE_UPLOADED" | "FILE_REJECTED" | "FILE_DOWNLOADED" | "CONFLICT_DECLARED" | "CONFLICT_REMOVED" | "REVIEW_ROUND_STARTED" | "REVIEWER_INVITED" | "INVITATION_ACCEPTED" | "INVITATION_DECLINED" | "INVITATION_CANCELLED" | "REVIEW_DEADLINE_CHANGED" | "REVIEW_SUBMITTED" | "ADMIN_OVERRIDE";
+            action: "BOOTSTRAP_ADMIN" | "LOGIN" | "LOGIN_FAILED" | "LOGOUT" | "USER_REGISTERED" | "USER_CREATED" | "USER_UPDATED" | "PASSWORD_CHANGED" | "VENUE_CREATED" | "VENUE_UPDATED" | "ROLE_GRANTED" | "ROLE_REVOKED" | "SUBMISSION_CREATED" | "SUBMISSION_UPDATED" | "SUBMISSION_DELETED" | "SUBMISSION_SUBMITTED" | "SUBMISSION_STATUS_CHANGED" | "FILE_UPLOADED" | "FILE_REJECTED" | "FILE_DOWNLOADED" | "CONFLICT_DECLARED" | "CONFLICT_REMOVED" | "REVIEW_ROUND_STARTED" | "REVIEWER_INVITED" | "INVITATION_ACCEPTED" | "INVITATION_DECLINED" | "INVITATION_CANCELLED" | "REVIEW_DEADLINE_CHANGED" | "REVIEW_SUBMITTED" | "REVIEW_ROUND_CLOSED" | "DECISION_RECORDED" | "ADMIN_OVERRIDE";
             /** Format: int64 */
             venueId: number | null;
             targetType: string | null;
@@ -1232,6 +1397,28 @@ export interface operations {
             };
         };
     };
+    closeReviewRound: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                submissionId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RoundsDto"];
+                };
+            };
+        };
+    };
     uploadSubmissionFile: {
         parameters: {
             query?: never;
@@ -1257,6 +1444,54 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["SubmissionDto"];
+                };
+            };
+        };
+    };
+    listDecisions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                submissionId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DecisionDto"][];
+                };
+            };
+        };
+    };
+    recordDecision: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                submissionId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DecisionRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DecisionDto"];
                 };
             };
         };
@@ -1332,6 +1567,44 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["EditorAssignmentDto"];
                 };
+            };
+        };
+    };
+    markNotificationRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                notificationId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    markAllNotificationsRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -1686,6 +1959,52 @@ export interface operations {
             };
         };
     };
+    getDecisionOptions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                submissionId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DecisionOptionsDto"];
+                };
+            };
+        };
+    };
+    draftDecisionLetter: {
+        parameters: {
+            query: {
+                outcome: "ACCEPT" | "MINOR_REVISION" | "MAJOR_REVISION" | "REJECT";
+            };
+            header?: never;
+            path: {
+                submissionId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["LetterDto"];
+                };
+            };
+        };
+    };
     listMySubmissions: {
         parameters: {
             query?: never;
@@ -1702,6 +2021,28 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["SubmissionSummaryDto"][];
+                };
+            };
+        };
+    };
+    listNotifications: {
+        parameters: {
+            query?: {
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["InboxDto"];
                 };
             };
         };
@@ -1791,7 +2132,7 @@ export interface operations {
     listAuditEvents: {
         parameters: {
             query?: {
-                action?: "BOOTSTRAP_ADMIN" | "LOGIN" | "LOGIN_FAILED" | "LOGOUT" | "USER_REGISTERED" | "USER_CREATED" | "USER_UPDATED" | "PASSWORD_CHANGED" | "VENUE_CREATED" | "VENUE_UPDATED" | "ROLE_GRANTED" | "ROLE_REVOKED" | "SUBMISSION_CREATED" | "SUBMISSION_UPDATED" | "SUBMISSION_DELETED" | "SUBMISSION_SUBMITTED" | "SUBMISSION_STATUS_CHANGED" | "FILE_UPLOADED" | "FILE_REJECTED" | "FILE_DOWNLOADED" | "CONFLICT_DECLARED" | "CONFLICT_REMOVED" | "REVIEW_ROUND_STARTED" | "REVIEWER_INVITED" | "INVITATION_ACCEPTED" | "INVITATION_DECLINED" | "INVITATION_CANCELLED" | "REVIEW_DEADLINE_CHANGED" | "REVIEW_SUBMITTED" | "ADMIN_OVERRIDE";
+                action?: "BOOTSTRAP_ADMIN" | "LOGIN" | "LOGIN_FAILED" | "LOGOUT" | "USER_REGISTERED" | "USER_CREATED" | "USER_UPDATED" | "PASSWORD_CHANGED" | "VENUE_CREATED" | "VENUE_UPDATED" | "ROLE_GRANTED" | "ROLE_REVOKED" | "SUBMISSION_CREATED" | "SUBMISSION_UPDATED" | "SUBMISSION_DELETED" | "SUBMISSION_SUBMITTED" | "SUBMISSION_STATUS_CHANGED" | "FILE_UPLOADED" | "FILE_REJECTED" | "FILE_DOWNLOADED" | "CONFLICT_DECLARED" | "CONFLICT_REMOVED" | "REVIEW_ROUND_STARTED" | "REVIEWER_INVITED" | "INVITATION_ACCEPTED" | "INVITATION_DECLINED" | "INVITATION_CANCELLED" | "REVIEW_DEADLINE_CHANGED" | "REVIEW_SUBMITTED" | "REVIEW_ROUND_CLOSED" | "DECISION_RECORDED" | "ADMIN_OVERRIDE";
                 actorId?: number;
                 venueId?: number;
                 adminOverride?: boolean;

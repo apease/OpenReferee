@@ -55,6 +55,12 @@ export function ReviewPage() {
       <h2>Abstract</h2>
       <p className="prewrap">{a.abstractText}</p>
       {a.keywords.length > 0 && <p>Keywords: {a.keywords.join(", ")}</p>}
+      {a.responseToReviewers && (
+        <>
+          <h2>The authors' response to the previous reviews</h2>
+          <p className="prewrap">{a.responseToReviewers}</p>
+        </>
+      )}
       <h2>Authors</h2>
       {a.authorsHidden ? (
         <p>Withheld: this venue uses double-blind review.</p>

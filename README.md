@@ -2,10 +2,11 @@
 
 A free, web-based application for managing paper submission, peer review and acceptance for scientific journals and conferences.
 
-**Status:** phases 1 to 3 of [PLAN.md](PLAN.md) are built: foundation (project setup, database,
-login, roles and audit log), submission (venue settings, paper form, PDF uploads with virus
-scanning, and versions) and review (invitations, conflicts of interest, review forms and
-deadlines).
+**Status:** phases 1 to 4 of [PLAN.md](PLAN.md), the first usable release, are built: foundation
+(project setup, database, login, roles and audit log), submission (venue settings, paper form,
+PDF uploads with virus scanning, and versions), review (invitations, conflicts of interest, review
+forms and deadlines) and decisions (revision rounds, decision letters and notifications). Phases 5
+(conference tools) and 6 (launch readiness) remain.
 
 ## Layout
 
@@ -15,7 +16,7 @@ deadlines).
 | `backend/src/main/resources/db/migration/` | Flyway migrations for PostgreSQL |
 | `api/openapi.json` | The API spec, written by `OpenApiSpecTest`; the frontend's client is generated from it |
 | `frontend/` | React and TypeScript client (Vite) |
-| `docker-compose.yml` | PostgreSQL, S3-compatible storage (SeaweedFS) and ClamAV for local development |
+| `docker-compose.yml` | PostgreSQL, S3-compatible storage (SeaweedFS), ClamAV and Mailpit for local development |
 
 ## Running locally
 
@@ -41,7 +42,12 @@ docker run -d --name openreferee-s3 -p 8333:8333 -v openreferee-s3data:/data chr
 docker run -d --name openreferee-clamav -e CLAMD_CONF_StreamMaxLength=60M -p 3310:3310 -v openreferee-clamdb:/var/lib/clamav clamav/clamav:stable
 ```
 
+```bash
+docker run -d --name openreferee-mail -p 1025:1025 -p 8025:8025 axllent/mailpit:latest
+```
+
 ClamAV downloads its signatures on first start and accepts connections a minute or two later.
+Mail sent in development can be read at http://localhost:8025.
 
 Start the backend on port 8080. The `dev` profile creates the administrator account in
 `backend/src/main/resources/application-dev.yml` on first start:
@@ -67,6 +73,10 @@ Outside development, create the first administrator by setting `OPENREFEREE_ADMI
 | `S3_ACCESS_KEY`, `S3_SECRET_KEY` | `openreferee` | Storage credentials |
 | `S3_CREATE_BUCKET` | `false` (`true` in `dev`) | Create the bucket on start-up if missing |
 | `CLAMD_HOST`, `CLAMD_PORT` | `localhost`, `3310` | The clamd virus scanner |
+| `MAIL_HOST`, `MAIL_PORT` | `localhost`, `1025` | SMTP server for notifications |
+| `MAIL_USERNAME`, `MAIL_PASSWORD` | empty | SMTP credentials, if needed |
+| `MAIL_FROM` | `OpenReferee <no-reply@openreferee.local>` | Sender address |
+| `OPENREFEREE_PUBLIC_URL` | `http://localhost:5173` | Base of links in emails |
 
 clamd's `StreamMaxLength` must be at least the 50 MB upload limit. If clamd cannot be reached,
 uploads are refused rather than stored unscanned.
@@ -78,8 +88,10 @@ cd backend && mvn test
 ```
 
 The tests start their own PostgreSQL and S3 store (Adobe S3Mock) with Testcontainers, so Docker
-must be running. They replace the virus scanner with a stand-in; the clamd client itself is
-tested against a fake clamd socket. They also
+must be running. They replace the virus scanner and the mail server with stand-ins; the clamd
+client itself is tested against a fake clamd socket. `FullWorkflowIntegrationTest` is the first
+release's key test: one paper goes from submission through a revision to acceptance, with each
+role checked against what it must not see at every stage. They also
 rewrite `api/openapi.json`; after an API change, regenerate the frontend types and commit both:
 
 ```bash
@@ -127,3 +139,26 @@ cd frontend && npm run gen:api && npm run build
   name others, reviewers can declare a conflict when declining, and editors can record one. Nobody
   conflicted can be invited to review or handle the paper as an editor. Submitters see only the
   conflicts they named, so reviewers' declarations do not reveal who was invited.
+
+## Decisions and notifications
+
+- When the reviews are in, the editor closes the round, which cancels invitations still
+  outstanding, and the paper awaits a decision: accept, minor or major revision, or reject. Before
+  review, a paper can only be rejected.
+- The editor starts from a drafted letter and edits it. Sending the decision releases it at once
+  (conferences will hold decisions for batch release in phase 5). A released decision is final,
+  which the database enforces.
+- Authors see the letter with each review's comments to the author, labelled "Reviewer 1",
+  "Reviewer 2" and so on. Reviewers are named only at venues with open review. Scores and
+  confidential comments are never shown to authors.
+- A revision decision opens a new version for the authors, who revise the details, write a
+  response to the reviewers, upload the revised PDF and submit. Earlier versions, decisions and
+  reviews are kept. The editor then sends the revision to a new round, and returning reviewers see
+  the authors' response.
+- Notifications go to the in-app inbox and by email: submissions and revisions received,
+  invitations and responses, reviews submitted, deadline changes, reminders three days before a
+  deadline, overdue notices, and decisions. Corresponding authors without accounts get the
+  decision by email.
+- Email is queued in the database in the same transaction as the action it reports, then sent by a
+  background job that retries failures with growing delays (up to six hours apart) and gives up
+  after ten attempts. A mail outage delays notifications but never loses them.

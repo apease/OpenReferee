@@ -28,6 +28,27 @@ public interface ReviewAssignmentRepository extends JpaRepository<ReviewAssignme
             @Param("reviewerId") long reviewerId,
             @Param("statuses") Collection<AssignmentStatus> statuses);
 
+    /** Open-round invitations not yet reminded whose deadline falls before the given time. */
+    @Query("""
+            select a from ReviewAssignment a, ReviewRound r
+            where a.roundId = r.id and r.closedAt is null and a.status in :statuses
+              and a.reminderSentAt is null and a.dueAt > :now and a.dueAt <= :horizon
+            """)
+    List<ReviewAssignment> findDueForReminder(
+            @Param("now") java.time.Instant now,
+            @Param("horizon") java.time.Instant horizon,
+            @Param("statuses") Collection<AssignmentStatus> statuses);
+
+    @Query("""
+            select a from ReviewAssignment a, ReviewRound r
+            where a.roundId = r.id and r.closedAt is null and a.status in :statuses
+              and a.overdueNoticeSentAt is null and a.dueAt <= :now
+            """)
+    List<ReviewAssignment> findNewlyOverdue(
+            @Param("now") java.time.Instant now, @Param("statuses") Collection<AssignmentStatus> statuses);
+
+    List<ReviewAssignment> findByRoundIdAndStatusIn(long roundId, Collection<AssignmentStatus> statuses);
+
     /** True if the reviewer accepted (or completed) a review of this paper version. */
     default boolean hasAcceptedForVersion(long submissionId, int versionNo, long reviewerId) {
         return existsForVersion(submissionId, versionNo, reviewerId,

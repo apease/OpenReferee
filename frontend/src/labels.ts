@@ -47,6 +47,13 @@ export const RECOMMENDATION_LABELS: Record<NonNullable<Schemas["ReviewDto"]["rec
   REJECT: "Reject",
 };
 
+export const OUTCOME_LABELS: Record<Schemas["DecisionDto"]["outcome"], string> = {
+  ACCEPT: "Accept",
+  MINOR_REVISION: "Minor revision",
+  MAJOR_REVISION: "Major revision",
+  REJECT: "Reject",
+};
+
 export function formatDay(iso: string): string {
   return new Date(iso).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
 }

@@ -30,6 +30,13 @@ services:
     volumes:
       - clamdb:/var/lib/clamav
 
+  # Catches outgoing mail: SMTP on 1025, web inbox on http://localhost:8025.
+  mailpit:
+    image: axllent/mailpit:latest
+    ports:
+      - "1025:1025"
+      - "8025:8025"
+
 volumes:
   pgdata:
   s3data:
