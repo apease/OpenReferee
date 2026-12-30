@@ -2,6 +2,9 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { useNavigate, useParams } from "react-router";
 import { api, errorMessage, type Schemas } from "../../api/client";
 import { BlindNotice } from "../../components/BlindNotice";
+import { ConflictsPanel } from "../../components/ConflictsPanel";
+import { ReviewPanel } from "../../components/ReviewPanel";
+import { useAuth } from "../../auth";
 import { ErrorMessage } from "../../components/ErrorMessage";
 import { SubmissionForm } from "../../components/SubmissionForm";
 import { ANONYMITY_LABELS, STATUS_LABELS, formatBytes, formatDate } from "../../labels";
@@ -11,6 +14,7 @@ type Submission = Schemas["SubmissionDto"];
 export function SubmissionPage() {
   const submissionId = Number(useParams().submissionId);
   const navigate = useNavigate();
+  const { me } = useAuth();
   const [s, setS] = useState<Submission | null>(null);
   const [editing, setEditing] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -139,6 +143,12 @@ export function SubmissionPage() {
           ))}
         </tbody>
       </table>
+
+      {p.handle && <ReviewPanel submissionId={s.id} onChange={() => void load()} />}
+
+      {(p.handle || s.submitterId === me?.id) && (
+        <ConflictsPanel submissionId={s.id} asOwner={s.submitterId === me?.id} />
+      )}
 
       <div className="actions">
         {p.submit && (

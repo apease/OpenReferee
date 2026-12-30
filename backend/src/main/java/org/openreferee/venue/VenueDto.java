@@ -1,6 +1,7 @@
 package org.openreferee.venue;
 
 import java.time.Instant;
+import java.util.List;
 
 public record VenueDto(
         long id,
@@ -10,10 +11,12 @@ public record VenueDto(
         String description,
         VenueAnonymity anonymity,
         boolean submissionsOpen,
+        int reviewDays,
+        List<ReviewCriterion> reviewCriteria,
         Instant createdAt) {
 
     public static VenueDto of(Venue v) {
         return new VenueDto(v.getId(), v.getSlug(), v.getName(), v.getKind(), v.getDescription(), v.getAnonymity(),
-                v.isSubmissionsOpen(), v.getCreatedAt());
+                v.isSubmissionsOpen(), v.getReviewDays(), v.getReviewCriteria(), v.getCreatedAt());
     }
 }

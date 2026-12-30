@@ -31,3 +31,33 @@ export function formatBytes(n: number | null | undefined): string {
   if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;
   return `${(n / 1024 / 1024).toFixed(1)} MB`;
 }
+
+export const ASSIGNMENT_LABELS: Record<Schemas["EditorAssignmentDto"]["status"], string> = {
+  INVITED: "Invited",
+  ACCEPTED: "Accepted",
+  DECLINED: "Declined",
+  SUBMITTED: "Review submitted",
+  CANCELLED: "Cancelled",
+};
+
+export const RECOMMENDATION_LABELS: Record<NonNullable<Schemas["ReviewDto"]["recommendation"]>, string> = {
+  ACCEPT: "Accept",
+  MINOR_REVISION: "Minor revision",
+  MAJOR_REVISION: "Major revision",
+  REJECT: "Reject",
+};
+
+export function formatDay(iso: string): string {
+  return new Date(iso).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
+}
+
+/** The date part of an ISO instant in local time, for a date input. */
+export function toDateInput(iso: string): string {
+  const d = new Date(iso);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+/** The end of the given local day, as an ISO instant. */
+export function endOfDay(date: string): string {
+  return new Date(`${date}T23:59:59`).toISOString();
+}

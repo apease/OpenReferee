@@ -86,6 +86,27 @@ public abstract class IntegrationTest {
         return body(result).get("id").asLong();
     }
 
+    protected static final byte[] PDF =
+            "%PDF-1.7\n1 0 obj << >> endobj\n%%EOF\n".getBytes(java.nio.charset.StandardCharsets.US_ASCII);
+
+    /** Creates, uploads and submits a paper by the given user, returning its id. */
+    protected long submitPaper(MockHttpSession as, long venueId, String correspondingEmail) throws Exception {
+        var body = Map.of("title", "A Paper", "abstractText", "An abstract.", "authors", java.util.List.of(
+                Map.of("name", "Corresponding Author", "email", correspondingEmail, "affiliation", "Uni",
+                        "corresponding", true)));
+        long id = body(mvc.perform(jsonPost("/api/venues/" + venueId + "/submissions", body).session(as))
+                        .andExpect(status().isCreated()))
+                .get("id").asLong();
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                        .multipart("/api/submissions/" + id + "/file")
+                        .file(new org.springframework.mock.web.MockMultipartFile("file", "p.pdf", "application/pdf", PDF))
+                        .with(csrf())
+                        .session(as))
+                .andExpect(status().isOk());
+        mvc.perform(post("/api/submissions/" + id + "/submit").with(csrf()).session(as)).andExpect(status().isOk());
+        return id;
+    }
+
     protected long grantRole(MockHttpSession as, long venueId, String email, String role) throws Exception {
         var result = mvc.perform(jsonPost("/api/venues/" + venueId + "/roles", Map.of("email", email, "role", role))
                         .session(as))

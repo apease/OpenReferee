@@ -2,9 +2,10 @@
 
 A free, web-based application for managing paper submission, peer review and acceptance for scientific journals and conferences.
 
-**Status:** phases 1 and 2 of [PLAN.md](PLAN.md) are built: foundation (project setup, database,
-login, roles and audit log) and submission (venue settings, paper form, PDF uploads with virus
-scanning, and versions).
+**Status:** phases 1 to 3 of [PLAN.md](PLAN.md) are built: foundation (project setup, database,
+login, roles and audit log), submission (venue settings, paper form, PDF uploads with virus
+scanning, and versions) and review (invitations, conflicts of interest, review forms and
+deadlines).
 
 ## Layout
 
@@ -107,3 +108,22 @@ cd frontend && npm run gen:api && npm run build
   name, since the uploaded file name may identify the authors.
 - Each venue chooses double-blind (the default), single-blind or open review. For double-blind
   venues, authors are reminded to remove identifying details from the PDF itself.
+
+## Review
+
+- An editor sends a submitted or screened paper to review, which opens a round for its current
+  version. Only one round is open at a time. The round keeps a copy of the venue's review form, so
+  editing the form later affects only rounds opened afterwards.
+- Editors invite registered users, who are given the reviewer role in the venue. The deadline
+  defaults to the venue's review period and can be changed until the review is in. Invitations
+  past their deadline are flagged as overdue.
+- Reviewers see the title and abstract to decide, and the PDF once they accept. Under double-blind
+  review the authors are withheld from them, in the API as well as the page.
+- A review scores each question on the venue's form and gives a recommendation, comments to the
+  author and confidential comments to the editor. Drafts are private to the reviewer; a submitted
+  review is final, which the database enforces. Authors see no reviews or reviewer names until a
+  decision is released (phase 4).
+- Conflicts of interest: the submitter and listed authors are always conflicted. Submitters can
+  name others, reviewers can declare a conflict when declining, and editors can record one. Nobody
+  conflicted can be invited to review or handle the paper as an editor. Submitters see only the
+  conflicts they named, so reviewers' declarations do not reveal who was invited.

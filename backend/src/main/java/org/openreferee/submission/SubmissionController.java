@@ -4,6 +4,8 @@ import jakarta.validation.Valid;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.List;
+import org.openreferee.submission.SubmissionDtos.ConflictDto;
+import org.openreferee.submission.SubmissionDtos.ConflictRequest;
 import org.openreferee.submission.SubmissionDtos.SubmissionDto;
 import org.openreferee.submission.SubmissionDtos.SubmissionRequest;
 import org.openreferee.submission.SubmissionDtos.SubmissionSummaryDto;
@@ -29,9 +31,29 @@ import org.springframework.web.multipart.MultipartFile;
 public class SubmissionController {
 
     private final SubmissionService service;
+    private final ConflictService conflicts;
 
-    public SubmissionController(SubmissionService service) {
+    public SubmissionController(SubmissionService service, ConflictService conflicts) {
         this.service = service;
+        this.conflicts = conflicts;
+    }
+
+    /** Conflicts of interest. Submitters see only the ones they named. */
+    @GetMapping("/api/submissions/{submissionId}/conflicts")
+    public List<ConflictDto> listConflicts(@PathVariable long submissionId) {
+        return conflicts.list(submissionId);
+    }
+
+    @PostMapping("/api/submissions/{submissionId}/conflicts")
+    @ResponseStatus(HttpStatus.CREATED)
+    public ConflictDto declareConflict(@PathVariable long submissionId, @Valid @RequestBody ConflictRequest req) {
+        return conflicts.declare(submissionId, req.email(), req.reason());
+    }
+
+    @DeleteMapping("/api/submissions/{submissionId}/conflicts/{conflictId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void removeConflict(@PathVariable long submissionId, @PathVariable long conflictId) {
+        conflicts.remove(submissionId, conflictId);
     }
 
     @PostMapping("/api/venues/{venueId}/submissions")

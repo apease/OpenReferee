@@ -10,8 +10,8 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
+import org.openreferee.common.JsonColumn;
 import tools.jackson.core.type.TypeReference;
-import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Writes the audit log. {@link #record} joins the caller's transaction so an event commits or rolls
@@ -24,7 +24,6 @@ public class AuditService {
     private static final TypeReference<Map<String, Object>> MAP = new TypeReference<>() {};
 
     private final AuditEventRepository events;
-    private final JsonMapper json = JsonMapper.builder().build();
 
     public AuditService(AuditEventRepository events) {
         this.events = events;
@@ -63,7 +62,7 @@ public class AuditService {
                 e.getTargetType(),
                 e.getTargetId(),
                 e.isAdminOverride(),
-                json.readValue(e.getDetails(), MAP),
+                JsonColumn.read(e.getDetails(), MAP),
                 e.getIpAddress());
     }
 
@@ -84,7 +83,7 @@ public class AuditService {
                 targetType,
                 targetId,
                 adminOverride,
-                json.writeValueAsString(details == null ? Map.of() : details),
+                JsonColumn.write(details == null ? Map.of() : details),
                 clientAddress()));
     }
 

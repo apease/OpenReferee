@@ -112,7 +112,7 @@ public class SubmissionService {
         v.setContent(req.title(), req.abstractText(), req.keywords());
         versions.save(v);
         replaceAuthors(s.getId(), req.authors());
-        venueService.ensureSubmitter(venueId, user.id());
+        venueService.ensureRole(venueId, user.id(), VenueRole.SUBMITTER, null);
         audit.record(AuditAction.SUBMISSION_CREATED, venueId, "SUBMISSION", s.getId(), Map.of());
         return s;
     }
@@ -264,11 +264,11 @@ public class SubmissionService {
                 Map.of("from", from, "to", to));
     }
 
-    /** Opens a version's PDF for someone allowed to see the submission. */
+    /** Opens a version's PDF for the submitter, an editor, or a reviewer who accepted the round. */
     @Transactional
     public InputStream openFile(long submissionId, int versionNo) {
         Submission s = get(submissionId);
-        submissionAccess.requireViewer(s, "download");
+        submissionAccess.requireFileAccess(s, versionNo);
         PaperVersion v = version(s, versionNo);
         if (!v.hasFile()) {
             throw Errors.notFound("File");
@@ -333,7 +333,8 @@ public class SubmissionService {
                 ownerCanEdit,
                 ownerCanEdit,
                 owner && s.getStatus() == SubmissionStatus.DRAFT,
-                editor && s.getStatus() == SubmissionStatus.SUBMITTED);
+                editor && s.getStatus() == SubmissionStatus.SUBMITTED,
+                editor);
         return new SubmissionDto(
                 s.getId(),
                 VenueDto.of(venue),

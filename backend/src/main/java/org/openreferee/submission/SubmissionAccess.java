@@ -1,5 +1,6 @@
 package org.openreferee.submission;
 
+import org.openreferee.review.ReviewAssignmentRepository;
 import org.openreferee.security.AccessService;
 import org.openreferee.security.AppUserPrincipal;
 import org.openreferee.venue.VenueRole;
@@ -8,26 +9,41 @@ import org.springframework.stereotype.Service;
 
 /**
  * Access rules for submissions. The submitter owns a submission; the venue's editors handle it once
- * submitted, but never a paper they submitted or are listed as an author of.
+ * submitted, but never a paper they have a conflict of interest with: one they submitted, are
+ * listed as an author of, or have a declared conflict with.
  */
 @Service
 public class SubmissionAccess {
 
     private final AccessService access;
     private final AuthorRepository authors;
+    private final ConflictRepository conflicts;
+    private final ReviewAssignmentRepository assignments;
 
-    public SubmissionAccess(AccessService access, AuthorRepository authors) {
+    public SubmissionAccess(
+            AccessService access,
+            AuthorRepository authors,
+            ConflictRepository conflicts,
+            ReviewAssignmentRepository assignments) {
         this.access = access;
         this.authors = authors;
+        this.conflicts = conflicts;
+        this.assignments = assignments;
     }
 
     public boolean isOwner(Submission s, AppUserPrincipal user) {
         return s.getSubmitterId() == user.id();
     }
 
-    /** True if the user submitted the paper or is listed as one of its authors. */
+    /** True if the user submitted the paper, is listed as an author, or has a declared conflict. */
     public boolean hasConflict(Submission s, AppUserPrincipal user) {
-        return isOwner(s, user) || authors.existsBySubmissionIdAndEmail(s.getId(), user.email());
+        return hasConflict(s, user.id(), user.email());
+    }
+
+    public boolean hasConflict(Submission s, long userId, String email) {
+        return s.getSubmitterId() == userId
+                || authors.existsBySubmissionIdAndEmail(s.getId(), email)
+                || conflicts.existsBySubmissionIdAndEmail(s.getId(), email);
     }
 
     /** True if the user may act as an editor on this submission, without logging an override. */
@@ -59,6 +75,18 @@ public class SubmissionAccess {
             throw new AccessDeniedException("Conflict of interest: you are an author of this paper");
         }
         return access.requireVenueRole(s.getVenueId(), purpose + " submission " + s.getId(), VenueRole.EDITOR);
+    }
+
+    /**
+     * Requires the current user to be the submitter, a reviewer who has accepted a round of this
+     * version, or an editor who may handle the paper.
+     */
+    public AppUserPrincipal requireFileAccess(Submission s, int versionNo) {
+        AppUserPrincipal user = access.currentUser();
+        if (isOwner(s, user) || assignments.hasAcceptedForVersion(s.getId(), versionNo, user.id())) {
+            return user;
+        }
+        return requireEditor(s, "download");
     }
 
     /** Requires the current user to be the submitter or an editor who may handle it. */

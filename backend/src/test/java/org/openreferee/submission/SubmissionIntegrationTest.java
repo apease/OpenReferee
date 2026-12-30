@@ -27,8 +27,6 @@ import org.springframework.mock.web.MockMultipartFile;
 
 class SubmissionIntegrationTest extends IntegrationTest {
 
-    private static final byte[] PDF = "%PDF-1.7\n1 0 obj << >> endobj\n%%EOF\n".getBytes(StandardCharsets.US_ASCII);
-
     @Autowired
     JdbcTemplate jdbc;
 

@@ -85,11 +85,29 @@ public class VenueService {
             changes.put("anonymity", req.anonymity());
         }
         if (req.submissionsOpen() != null) {
-            venue.setSubmissionsOpen(Boolean.TRUE.equals(req.submissionsOpen()));
+            venue.setSubmissionsOpen(req.submissionsOpen());
             changes.put("submissionsOpen", req.submissionsOpen());
+        }
+        if (req.reviewDays() != null) {
+            venue.setReviewDays(req.reviewDays());
+            changes.put("reviewDays", req.reviewDays());
+        }
+        if (req.reviewCriteria() != null) {
+            checkCriteria(req.reviewCriteria());
+            venue.setReviewCriteria(req.reviewCriteria());
+            changes.put("reviewCriteria", req.reviewCriteria().stream().map(ReviewCriterion::key).toList());
         }
         audit.record(AuditAction.VENUE_UPDATED, venueId, "VENUE", venueId, changes);
         return venue;
+    }
+
+    private static void checkCriteria(List<ReviewCriterion> criteria) {
+        if (criteria.stream().map(ReviewCriterion::key).distinct().count() != criteria.size()) {
+            throw Errors.badRequest("Review criteria must have distinct keys");
+        }
+        if (criteria.stream().anyMatch(c -> c.min() >= c.max())) {
+            throw Errors.badRequest("Each review criterion's minimum must be below its maximum");
+        }
     }
 
     /** Lists a venue's role holders. Editors of the venue and administrators may see them. */
@@ -134,12 +152,15 @@ public class VenueService {
                 Map.of("role", assignment.getRole()));
     }
 
-    /** Records that the current user may submit to the venue, if they do not already hold the role. */
+    /**
+     * Gives a user a role in the venue if they do not hold it yet, as a side effect of another
+     * permitted action (submitting a paper, being invited to review). Callers check permission.
+     */
     @Transactional
-    public void ensureSubmitter(long venueId, long userId) {
-        if (!roles.existsByUserIdAndVenueIdAndRole(userId, venueId, VenueRole.SUBMITTER)) {
-            roles.save(new RoleAssignment(userId, venueId, VenueRole.SUBMITTER, null));
-            audit.record(AuditAction.ROLE_GRANTED, venueId, "USER", userId, Map.of("role", VenueRole.SUBMITTER));
+    public void ensureRole(long venueId, long userId, VenueRole role, Long grantedBy) {
+        if (!roles.existsByUserIdAndVenueIdAndRole(userId, venueId, role)) {
+            roles.save(new RoleAssignment(userId, venueId, role, grantedBy));
+            audit.record(AuditAction.ROLE_GRANTED, venueId, "USER", userId, Map.of("role", role));
         }
     }
 

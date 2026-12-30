@@ -23,6 +23,15 @@ public enum AuditAction {
     /** An upload was refused because the virus scanner found malware. */
     FILE_REJECTED,
     FILE_DOWNLOADED,
+    CONFLICT_DECLARED,
+    CONFLICT_REMOVED,
+    REVIEW_ROUND_STARTED,
+    REVIEWER_INVITED,
+    INVITATION_ACCEPTED,
+    INVITATION_DECLINED,
+    INVITATION_CANCELLED,
+    REVIEW_DEADLINE_CHANGED,
+    REVIEW_SUBMITTED,
     /** An administrator used powers beyond their own venue roles. */
     ADMIN_OVERRIDE
 }

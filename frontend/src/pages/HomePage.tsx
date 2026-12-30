@@ -39,6 +39,11 @@ export function HomePage() {
                 <td>{v.kind === "JOURNAL" ? "Journal" : "Conference"}</td>
                 <td>{v.roles.map((r) => ROLE_LABELS[r]).join(", ")}</td>
                 <td>
+                  {v.roles.includes("REVIEWER") && (
+                    <>
+                      <Link to="/reviews">Reviews</Link>{" "}
+                    </>
+                  )}
                   {(me.systemAdmin || v.roles.includes("EDITOR")) && (
                     <>
                       <Link to={`/venues/${id}/submissions`}>Submissions</Link> &middot;{" "}

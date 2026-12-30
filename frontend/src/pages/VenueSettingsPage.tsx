@@ -31,6 +31,8 @@ export function VenueSettingsPage() {
         description: venue.description,
         anonymity: venue.anonymity,
         submissionsOpen: venue.submissionsOpen,
+        reviewDays: venue.reviewDays,
+        reviewCriteria: venue.reviewCriteria,
       },
     });
     if (data) {
@@ -75,10 +77,74 @@ export function VenueSettingsPage() {
           />
           Accepting new submissions
         </label>
+        <label>
+          Review period in days <span className="hint">(the default deadline for new invitations)</span>
+          <input
+            type="number"
+            min={1}
+            max={365}
+            required
+            value={venue.reviewDays}
+            onChange={(e) => setVenue({ ...venue, reviewDays: Number(e.target.value) })}
+          />
+        </label>
+        <CriteriaEditor criteria={venue.reviewCriteria} onChange={(reviewCriteria) => setVenue({ ...venue, reviewCriteria })} />
         <ErrorMessage message={error} />
         {saved && <p role="status">Saved.</p>}
         <button type="submit">Save settings</button>
       </form>
     </section>
+  );
+}
+
+type Criterion = Schemas["ReviewCriterion"];
+
+/** Edits the scored questions on the venue's review form. Changes apply to rounds opened afterwards. */
+function CriteriaEditor({ criteria, onChange }: { criteria: Criterion[]; onChange: (c: Criterion[]) => void }) {
+  const set = (i: number, change: Partial<Criterion>) => onChange(criteria.map((c, j) => (i === j ? { ...c, ...change } : c)));
+  return (
+    <fieldset>
+      <legend>Review form</legend>
+      <p className="hint">
+        Each question is scored on a whole-number scale. Reviewers also give a recommendation, comments to the author and
+        confidential comments to the editor. Changes apply to review rounds opened afterwards.
+      </p>
+      {criteria.map((c, i) => (
+        <div className="author-row" key={i}>
+          <label>
+            Question
+            <input required value={c.label} onChange={(e) => set(i, { label: e.target.value })} />
+          </label>
+          <label>
+            Key
+            <input required pattern={"[a-z][a-z0-9_]{0,39}"} size={12} value={c.key} onChange={(e) => set(i, { key: e.target.value })} />
+          </label>
+          <label>
+            Guidance
+            <input value={c.description ?? ""} onChange={(e) => set(i, { description: e.target.value })} />
+          </label>
+          <label>
+            From
+            <input type="number" min={0} max={99} style={{ width: "4rem" }} value={c.min} onChange={(e) => set(i, { min: Number(e.target.value) })} />
+          </label>
+          <label>
+            To
+            <input type="number" min={1} max={100} style={{ width: "4rem" }} value={c.max} onChange={(e) => set(i, { max: Number(e.target.value) })} />
+          </label>
+          <span className="row-actions">
+            <button type="button" className="link" disabled={criteria.length === 1} onClick={() => onChange(criteria.filter((_, j) => j !== i))}>
+              Remove
+            </button>
+          </span>
+        </div>
+      ))}
+      <button
+        type="button"
+        className="secondary"
+        onClick={() => onChange([...criteria, { key: `q${criteria.length + 1}`, label: "", description: "", min: 1, max: 5 }])}
+      >
+        Add question
+      </button>
+    </fieldset>
   );
 }

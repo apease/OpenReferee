@@ -31,7 +31,7 @@ public final class SubmissionDtos {
     public record AuthorDto(
             String name, @Schema(nullable = true) String email, String affiliation, boolean corresponding) {
 
-        static AuthorDto of(Author a) {
+        public static AuthorDto of(Author a) {
             return new AuthorDto(a.getName(), a.getEmail(), a.getAffiliation(), a.isCorresponding());
         }
     }
@@ -53,9 +53,23 @@ public final class SubmissionDtos {
         }
     }
 
+    public record ConflictRequest(@NotBlank @Email @Size(max = 320) String email, @Size(max = 1000) String reason) {}
+
+    public record ConflictDto(long id, String email, ConflictSource source, String reason, Instant createdAt) {
+
+        static ConflictDto of(Conflict c) {
+            return new ConflictDto(c.getId(), c.getEmail(), c.getSource(), c.getReason(), c.getCreatedAt());
+        }
+    }
+
     /** What the current user may do with a submission, so the client need not repeat the rules. */
     public record SubmissionPermissionsDto(
-            boolean editContent, boolean uploadFile, boolean submit, boolean delete, boolean startScreening) {}
+            boolean editContent,
+            boolean uploadFile,
+            boolean submit,
+            boolean delete,
+            boolean startScreening,
+            boolean handle) {}
 
     public record SubmissionDto(
             long id,
