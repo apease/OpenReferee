@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 # Builds one image: the React frontend is compiled and served by the Spring Boot application.
 
-FROM node:24-alpine AS frontend
+FROM node:26-alpine AS frontend
 WORKDIR /src/frontend
 COPY frontend/package.json frontend/package-lock.json ./
 RUN npm ci --no-audit --no-fund
