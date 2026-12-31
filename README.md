@@ -188,3 +188,7 @@ cd frontend && npm run gen:api && npm run build
   invisible to the authors, can still be edited, and is released with the others from the venue's
   page, for the whole venue or one track. Authors are notified only on release. Papers the
   releasing editor is conflicted with are skipped and counted.
+
+## License
+
+OpenReferee is licensed under the [Apache License, Version 2.0](LICENSE).
