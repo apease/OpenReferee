@@ -16,7 +16,7 @@ COPY backend/src ./src
 COPY --from=frontend /src/frontend/dist ./src/main/resources/static
 RUN mvn -B -q package -DskipTests
 
-FROM eclipse-temurin:21-jre
+FROM eclipse-temurin:25-jre
 RUN useradd --system --uid 10001 --no-create-home openreferee
 WORKDIR /app
 COPY --from=backend /src/backend/target/openreferee-*.jar /app/app.jar
