@@ -2830,9 +2830,32 @@
           "createdAt" : {
             "type" : "string",
             "format" : "date-time"
+          },
+          "venueRoles" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/UserVenueRoleDto"
+            }
           }
         },
-        "required" : [ "createdAt", "displayName", "email", "enabled", "id", "systemAdmin" ]
+        "required" : [ "createdAt", "displayName", "email", "enabled", "id", "systemAdmin", "venueRoles" ]
+      },
+      "UserVenueRoleDto" : {
+        "type" : "object",
+        "properties" : {
+          "venueId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "venueName" : {
+            "type" : "string"
+          },
+          "role" : {
+            "type" : "string",
+            "enum" : [ "EDITOR", "REVIEWER", "SUBMITTER" ]
+          }
+        },
+        "required" : [ "role", "venueId", "venueName" ]
       },
       "ChangePasswordRequest" : {
         "type" : "object",

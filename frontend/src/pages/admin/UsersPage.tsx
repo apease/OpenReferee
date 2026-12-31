@@ -1,7 +1,29 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { Link } from "react-router";
 import { api, errorMessage, type Schemas } from "../../api/client";
 import { useAuth } from "../../auth";
 import { ErrorMessage } from "../../components/ErrorMessage";
+import { ROLE_LABELS } from "../../labels";
+
+/** A user's venue roles, one line per venue, each linking to that venue's people page. */
+function VenueRoles({ roles }: { roles: Schemas["UserVenueRoleDto"][] }) {
+  if (roles.length === 0) return <span className="hint">None</span>;
+  const byVenue = new Map<number, { name: string; roles: string[] }>();
+  for (const r of roles) {
+    const v = byVenue.get(r.venueId) ?? { name: r.venueName, roles: [] };
+    v.roles.push(ROLE_LABELS[r.role]);
+    byVenue.set(r.venueId, v);
+  }
+  return (
+    <ul className="venue-roles">
+      {[...byVenue].map(([id, v]) => (
+        <li key={id}>
+          <Link to={`/venues/${id}/people`}>{v.name}</Link>: {v.roles.join(", ")}
+        </li>
+      ))}
+    </ul>
+  );
+}
 
 export function UsersPage() {
   const { me } = useAuth();
@@ -64,6 +86,7 @@ export function UsersPage() {
           <tr>
             <th scope="col">Name</th>
             <th scope="col">Email</th>
+            <th scope="col">Venue roles</th>
             <th scope="col">Administrator</th>
             <th scope="col">Status</th>
           </tr>
@@ -75,6 +98,9 @@ export function UsersPage() {
               <tr key={u.id}>
                 <td>{u.displayName}</td>
                 <td>{u.email}</td>
+                <td>
+                  <VenueRoles roles={u.venueRoles} />
+                </td>
                 <td>
                   <input
                     type="checkbox"

@@ -1,7 +1,6 @@
 import { Link } from "react-router";
 import { useAuth } from "../auth";
-
-const ROLE_LABELS = { EDITOR: "Editor", REVIEWER: "Reviewer", SUBMITTER: "Submitter" } as const;
+import { ROLE_LABELS } from "../labels";
 
 export function HomePage() {
   const { me } = useAuth();

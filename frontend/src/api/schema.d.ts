@@ -1142,6 +1142,14 @@ export interface components {
             enabled: boolean;
             /** Format: date-time */
             createdAt: string;
+            venueRoles: components["schemas"]["UserVenueRoleDto"][];
+        };
+        UserVenueRoleDto: {
+            /** Format: int64 */
+            venueId: number;
+            venueName: string;
+            /** @enum {string} */
+            role: "EDITOR" | "REVIEWER" | "SUBMITTER";
         };
         ChangePasswordRequest: {
             currentPassword: string;

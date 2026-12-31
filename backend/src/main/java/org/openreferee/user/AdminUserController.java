@@ -1,10 +1,15 @@
 package org.openreferee.user;
 
 import jakarta.validation.Valid;
+import java.util.List;
+import java.util.Map;
 import org.openreferee.audit.AuditAction;
 import org.openreferee.common.PageResponse;
 import org.openreferee.common.Paging;
 import org.openreferee.security.AccessService;
+import org.openreferee.venue.UserVenueRoleDto;
+import org.openreferee.venue.VenueService;
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -25,11 +30,14 @@ public class AdminUserController {
     private final AppUserRepository users;
     private final UserService userService;
     private final AccessService access;
+    private final VenueService venues;
 
-    public AdminUserController(AppUserRepository users, UserService userService, AccessService access) {
+    public AdminUserController(
+            AppUserRepository users, UserService userService, AccessService access, VenueService venues) {
         this.users = users;
         this.userService = userService;
         this.access = access;
+        this.venues = venues;
     }
 
     @GetMapping
@@ -38,8 +46,10 @@ public class AdminUserController {
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "50") int size) {
         access.requireAdmin();
-        return PageResponse.of(
-                users.search(q.trim(), Paging.of(page, size, Sort.by("email"))), UserDto::of);
+        Page<AppUser> found = users.search(q.trim(), Paging.of(page, size, Sort.by("email")));
+        Map<Long, List<UserVenueRoleDto>> roles =
+                venues.rolesOfUsers(found.getContent().stream().map(AppUser::getId).toList());
+        return PageResponse.of(found, u -> UserDto.of(u, roles.getOrDefault(u.getId(), List.of())));
     }
 
     @PostMapping
@@ -53,6 +63,7 @@ public class AdminUserController {
     @PatchMapping("/{userId}")
     public UserDto updateUser(@PathVariable long userId, @Valid @RequestBody UpdateUserRequest req) {
         long actorId = access.requireAdmin().id();
-        return UserDto.of(userService.update(actorId, userId, req));
+        AppUser user = userService.update(actorId, userId, req);
+        return UserDto.of(user, venues.rolesOfUsers(List.of(userId)).getOrDefault(userId, List.of()));
     }
 }

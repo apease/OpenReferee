@@ -8,6 +8,8 @@ public interface RoleAssignmentRepository extends JpaRepository<RoleAssignment, 
 
     List<RoleAssignment> findByUserId(long userId);
 
+    List<RoleAssignment> findByUserIdIn(Collection<Long> userIds);
+
     List<RoleAssignment> findByVenueIdAndRole(long venueId, VenueRole role);
 
     List<RoleAssignment> findByVenueIdOrderByRoleAscGrantedAtAsc(long venueId);

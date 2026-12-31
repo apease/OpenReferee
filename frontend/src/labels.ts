@@ -17,6 +17,12 @@ export const ANONYMITY_LABELS: Record<Schemas["VenueDto"]["anonymity"], string> 
   OPEN: "Open",
 };
 
+export const ROLE_LABELS: Record<Schemas["UserVenueRoleDto"]["role"], string> = {
+  EDITOR: "Editor",
+  REVIEWER: "Reviewer",
+  SUBMITTER: "Submitter",
+};
+
 export function kindLabel(kind: Schemas["VenueDto"]["kind"]): string {
   return kind === "JOURNAL" ? "Journal" : "Conference";
 }

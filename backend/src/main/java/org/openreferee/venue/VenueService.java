@@ -1,5 +1,7 @@
 package org.openreferee.venue;
 
+import java.util.Collection;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -127,6 +129,32 @@ public class VenueService {
                 .stream()
                 .collect(Collectors.toMap(AppUser::getId, Function.identity()));
         return assignments.stream().map(a -> toDto(a, byId.get(a.getUserId()))).toList();
+    }
+
+    /**
+     * The venue roles each of the given users holds, ordered by venue name and then role. Users
+     * with no roles are absent from the map. Callers check permission.
+     */
+    @Transactional(readOnly = true)
+    public Map<Long, List<UserVenueRoleDto>> rolesOfUsers(Collection<Long> userIds) {
+        if (userIds.isEmpty()) {
+            return Map.of();
+        }
+        List<RoleAssignment> assignments = roles.findByUserIdIn(userIds);
+        Map<Long, String> venueNames = venues.findAllById(
+                        assignments.stream().map(RoleAssignment::getVenueId).distinct().toList())
+                .stream()
+                .collect(Collectors.toMap(Venue::getId, Venue::getName));
+        Comparator<UserVenueRoleDto> order = Comparator.comparing(UserVenueRoleDto::venueName)
+                .thenComparingLong(UserVenueRoleDto::venueId)
+                .thenComparing(UserVenueRoleDto::role);
+        return assignments.stream()
+                .collect(Collectors.groupingBy(
+                        RoleAssignment::getUserId,
+                        Collectors.mapping(
+                                a -> new UserVenueRoleDto(a.getVenueId(), venueNames.get(a.getVenueId()), a.getRole()),
+                                Collectors.collectingAndThen(
+                                        Collectors.toList(), list -> list.stream().sorted(order).toList()))));
     }
 
     /**

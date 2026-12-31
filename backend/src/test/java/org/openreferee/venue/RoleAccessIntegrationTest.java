@@ -42,6 +42,39 @@ class RoleAccessIntegrationTest extends IntegrationTest {
     }
 
     @Test
+    void adminUserListShowsVenueRolesByVenueName() throws Exception {
+        var admin = loginAdmin();
+        String tag = unique("t");
+        long beta = body(mvc.perform(jsonPost("/api/venues",
+                                Map.of("slug", unique("b"), "name", "Beta " + tag, "kind", "JOURNAL"))
+                        .session(admin)))
+                .get("id").asLong();
+        long alpha = body(mvc.perform(jsonPost("/api/venues",
+                                Map.of("slug", unique("a"), "name", "Alpha " + tag, "kind", "CONFERENCE"))
+                        .session(admin)))
+                .get("id").asLong();
+        String email = uniqueEmail();
+        String other = uniqueEmail();
+        long userId = register(email);
+        register(other);
+        grantRole(admin, beta, email, "EDITOR");
+        grantRole(admin, alpha, email, "REVIEWER");
+        grantRole(admin, alpha, email, "EDITOR");
+
+        mvc.perform(get("/api/admin/users").param("q", email).session(admin))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[0].id").value(userId))
+                .andExpect(jsonPath("$.items[0].venueRoles.length()").value(3))
+                .andExpect(jsonPath("$.items[0].venueRoles[0].venueName").value("Alpha " + tag))
+                .andExpect(jsonPath("$.items[0].venueRoles[0].role").value("EDITOR"))
+                .andExpect(jsonPath("$.items[0].venueRoles[1].venueId").value(alpha))
+                .andExpect(jsonPath("$.items[0].venueRoles[1].role").value("REVIEWER"))
+                .andExpect(jsonPath("$.items[0].venueRoles[2].venueId").value(beta));
+        mvc.perform(get("/api/admin/users").param("q", other).session(admin))
+                .andExpect(jsonPath("$.items[0].venueRoles.length()").value(0));
+    }
+
+    @Test
     void editorsManageReviewersOnlyInTheirOwnVenue() throws Exception {
         long venueA = createVenue("JOURNAL");
         long venueB = createVenue("JOURNAL");
