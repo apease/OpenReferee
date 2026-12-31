@@ -1,4 +1,7 @@
 version: 2
+# Major upgrades (a new Java or Node LTS, TypeScript 7) are done by hand: they need matching
+# changes elsewhere, such as the build and runtime JDKs moving together, or openapi-typescript
+# supporting the new TypeScript. Dependabot proposes minor and patch updates only for those.
 updates:
   - package-ecosystem: maven
     directory: /backend
@@ -11,10 +14,16 @@ updates:
     directory: /frontend
     schedule:
       interval: weekly
+    ignore:
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: docker
     directory: /
     schedule:
       interval: weekly
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: github-actions
     directory: /
     schedule:
