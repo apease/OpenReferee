@@ -4,6 +4,22 @@
  */
 
 export interface paths {
+    "/api/tracks/{trackId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["updateTrack"];
+        post?: never;
+        delete: operations["deleteTrack"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/submissions/{submissionId}": {
         parameters: {
             query?: never;
@@ -15,6 +31,22 @@ export interface paths {
         put: operations["updateSubmission"];
         post?: never;
         delete: operations["deleteSubmission"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/decisions/{decisionId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["reviseDecision"];
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -52,6 +84,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/venues/{venueId}/tracks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listTracks"];
+        put?: never;
+        post: operations["createTrack"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/venues/{venueId}/submissions": {
         parameters: {
             query?: never;
@@ -78,6 +126,38 @@ export interface paths {
         get: operations["listVenueRoles"];
         put?: never;
         post: operations["grantVenueRole"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/venues/{venueId}/decisions/release": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["releaseDecisions"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/venues/{venueId}/bulk-assignments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["assignReviewersInBulk"];
         delete?: never;
         options?: never;
         head?: never;
@@ -436,6 +516,22 @@ export interface paths {
         patch: operations["updateUser"];
         trace?: never;
     };
+    "/api/venues/{venueId}/decisions/pending": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listPendingDecisions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/submissions/{submissionId}/versions/{versionNo}/file": {
         parameters: {
             query?: never;
@@ -632,6 +728,23 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        TrackRequest: {
+            name: string;
+            description?: string;
+            /** Format: date-time */
+            submissionDeadline?: string;
+        };
+        TrackDto: {
+            /** Format: int64 */
+            id: number;
+            /** Format: int64 */
+            venueId: number;
+            name: string;
+            description: string;
+            /** Format: date-time */
+            submissionDeadline: string | null;
+            closed: boolean;
+        };
         AuthorInput: {
             name: string;
             /** Format: email */
@@ -645,6 +758,8 @@ export interface components {
             keywords?: string[];
             authors: components["schemas"]["AuthorInput"][];
             responseToReviewers?: string;
+            /** Format: int64 */
+            trackId?: number;
         };
         AuthorDto: {
             name: string;
@@ -681,6 +796,7 @@ export interface components {
             /** Format: int64 */
             id: number;
             venue: components["schemas"]["VenueDto"];
+            track: components["schemas"]["TrackDto"];
             /** @enum {string} */
             status: "DRAFT" | "SUBMITTED" | "SCREENING" | "UNDER_REVIEW" | "DECISION" | "ACCEPTED" | "REJECTED" | "REVISION_REQUESTED";
             /** Format: int32 */
@@ -718,9 +834,36 @@ export interface components {
             submissionsOpen: boolean;
             /** Format: int32 */
             reviewDays: number;
+            holdDecisions: boolean;
             reviewCriteria: components["schemas"]["ReviewCriterion"][];
             /** Format: date-time */
             createdAt: string;
+        };
+        DecisionRequest: {
+            /** @enum {string} */
+            outcome: "ACCEPT" | "MINOR_REVISION" | "MAJOR_REVISION" | "REJECT";
+            letter: string;
+        };
+        AuthorReviewDto: {
+            label: string;
+            reviewerName: string | null;
+            commentsToAuthor: string;
+        };
+        DecisionDto: {
+            /** Format: int64 */
+            id: number;
+            /** Format: int32 */
+            versionNo: number;
+            /** Format: int32 */
+            roundNo: number | null;
+            /** @enum {string} */
+            outcome: "ACCEPT" | "MINOR_REVISION" | "MAJOR_REVISION" | "REJECT";
+            letter: string;
+            /** Format: date-time */
+            decidedAt: string;
+            /** Format: date-time */
+            releasedAt: string | null;
+            reviews: components["schemas"]["AuthorReviewDto"][];
         };
         ReviewRequest: {
             scores?: {
@@ -805,6 +948,61 @@ export interface components {
             /** Format: date-time */
             grantedAt: string;
         };
+        ReleaseRequest: {
+            decisionIds?: number[];
+            /** Format: int64 */
+            trackId?: number;
+        };
+        ReleaseResultDto: {
+            /** Format: int32 */
+            released: number;
+            /** Format: int32 */
+            skippedForConflict: number;
+        };
+        BulkAssignmentRequest: {
+            submissionIds?: number[];
+            /** Format: int64 */
+            trackId?: number;
+            reviewerEmails?: string[];
+            /** Format: int32 */
+            reviewersPerPaper: number;
+            /** Format: date-time */
+            dueAt?: string;
+            apply?: boolean;
+        };
+        BulkAssignmentDto: {
+            applied: boolean;
+            papers: components["schemas"]["PaperPlanDto"][];
+            reviewers: components["schemas"]["ReviewerLoadDto"][];
+        };
+        PaperPlanDto: {
+            /** Format: int64 */
+            submissionId: number;
+            title: string;
+            trackName: string | null;
+            /** Format: int32 */
+            existing: number;
+            added: components["schemas"]["ProposedReviewerDto"][];
+            /** Format: int32 */
+            unfilled: number;
+            skipped: string | null;
+        };
+        ProposedReviewerDto: {
+            /** Format: int64 */
+            userId: number;
+            name: string;
+            email: string;
+        };
+        ReviewerLoadDto: {
+            /** Format: int64 */
+            userId: number;
+            name: string;
+            email: string;
+            /** Format: int32 */
+            before: number;
+            /** Format: int32 */
+            after: number;
+        };
         EditorAssignmentDto: {
             /** Format: int64 */
             id: number;
@@ -843,32 +1041,6 @@ export interface components {
             /** Format: int32 */
             defaultReviewDays: number;
             rounds: components["schemas"]["RoundDto"][];
-        };
-        DecisionRequest: {
-            /** @enum {string} */
-            outcome: "ACCEPT" | "MINOR_REVISION" | "MAJOR_REVISION" | "REJECT";
-            letter: string;
-        };
-        AuthorReviewDto: {
-            label: string;
-            reviewerName: string | null;
-            commentsToAuthor: string;
-        };
-        DecisionDto: {
-            /** Format: int64 */
-            id: number;
-            /** Format: int32 */
-            versionNo: number;
-            /** Format: int32 */
-            roundNo: number | null;
-            /** @enum {string} */
-            outcome: "ACCEPT" | "MINOR_REVISION" | "MAJOR_REVISION" | "REJECT";
-            letter: string;
-            /** Format: date-time */
-            decidedAt: string;
-            /** Format: date-time */
-            releasedAt: string | null;
-            reviews: components["schemas"]["AuthorReviewDto"][];
         };
         ConflictRequest: {
             /** Format: email */
@@ -952,6 +1124,7 @@ export interface components {
             submissionsOpen?: boolean;
             /** Format: int32 */
             reviewDays?: number;
+            holdDecisions?: boolean;
             reviewCriteria?: components["schemas"]["ReviewCriterion"][];
         };
         DeadlineRequest: {
@@ -970,6 +1143,9 @@ export interface components {
             /** Format: int64 */
             venueId: number;
             venueName: string;
+            /** Format: int64 */
+            trackId: number | null;
+            trackName: string | null;
             title: string;
             /** @enum {string} */
             status: "DRAFT" | "SUBMITTED" | "SCREENING" | "UNDER_REVIEW" | "DECISION" | "ACCEPTED" | "REJECTED" | "REVISION_REQUESTED";
@@ -982,8 +1158,25 @@ export interface components {
             /** Format: date-time */
             submittedAt: string | null;
         };
+        PendingDecisionDto: {
+            /** Format: int64 */
+            decisionId: number;
+            /** Format: int64 */
+            submissionId: number;
+            title: string;
+            /** Format: int64 */
+            trackId: number | null;
+            trackName: string | null;
+            /** @enum {string} */
+            outcome: "ACCEPT" | "MINOR_REVISION" | "MAJOR_REVISION" | "REJECT";
+            /** Format: date-time */
+            decidedAt: string;
+            decidedBy: string;
+        };
         DecisionOptionsDto: {
             outcomes: ("ACCEPT" | "MINOR_REVISION" | "MAJOR_REVISION" | "REJECT")[];
+            held: boolean;
+            pending: components["schemas"]["DecisionDto"];
         };
         LetterDto: {
             letter: string;
@@ -1043,7 +1236,7 @@ export interface components {
             actorId: number | null;
             actorEmail: string | null;
             /** @enum {string} */
-            action: "BOOTSTRAP_ADMIN" | "LOGIN" | "LOGIN_FAILED" | "LOGOUT" | "USER_REGISTERED" | "USER_CREATED" | "USER_UPDATED" | "PASSWORD_CHANGED" | "VENUE_CREATED" | "VENUE_UPDATED" | "ROLE_GRANTED" | "ROLE_REVOKED" | "SUBMISSION_CREATED" | "SUBMISSION_UPDATED" | "SUBMISSION_DELETED" | "SUBMISSION_SUBMITTED" | "SUBMISSION_STATUS_CHANGED" | "FILE_UPLOADED" | "FILE_REJECTED" | "FILE_DOWNLOADED" | "CONFLICT_DECLARED" | "CONFLICT_REMOVED" | "REVIEW_ROUND_STARTED" | "REVIEWER_INVITED" | "INVITATION_ACCEPTED" | "INVITATION_DECLINED" | "INVITATION_CANCELLED" | "REVIEW_DEADLINE_CHANGED" | "REVIEW_SUBMITTED" | "REVIEW_ROUND_CLOSED" | "DECISION_RECORDED" | "ADMIN_OVERRIDE";
+            action: "BOOTSTRAP_ADMIN" | "LOGIN" | "LOGIN_FAILED" | "LOGOUT" | "USER_REGISTERED" | "USER_CREATED" | "USER_UPDATED" | "PASSWORD_CHANGED" | "VENUE_CREATED" | "VENUE_UPDATED" | "ROLE_GRANTED" | "ROLE_REVOKED" | "SUBMISSION_CREATED" | "SUBMISSION_UPDATED" | "SUBMISSION_DELETED" | "SUBMISSION_SUBMITTED" | "SUBMISSION_STATUS_CHANGED" | "FILE_UPLOADED" | "FILE_REJECTED" | "FILE_DOWNLOADED" | "CONFLICT_DECLARED" | "CONFLICT_REMOVED" | "REVIEW_ROUND_STARTED" | "REVIEWER_INVITED" | "INVITATION_ACCEPTED" | "INVITATION_DECLINED" | "INVITATION_CANCELLED" | "REVIEW_DEADLINE_CHANGED" | "REVIEW_SUBMITTED" | "REVIEW_ROUND_CLOSED" | "DECISION_RECORDED" | "DECISION_UPDATED" | "DECISIONS_RELEASED" | "TRACK_CREATED" | "TRACK_UPDATED" | "TRACK_DELETED" | "BULK_ASSIGNMENT" | "ADMIN_OVERRIDE";
             /** Format: int64 */
             venueId: number | null;
             targetType: string | null;
@@ -1073,6 +1266,52 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    updateTrack: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                trackId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TrackRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TrackDto"];
+                };
+            };
+        };
+    };
+    deleteTrack: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                trackId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     getSubmission: {
         parameters: {
             query?: never;
@@ -1138,6 +1377,32 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    reviseDecision: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                decisionId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DecisionRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DecisionDto"];
+                };
             };
         };
     };
@@ -1211,10 +1476,59 @@ export interface operations {
             };
         };
     };
+    listTracks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                venueId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TrackDto"][];
+                };
+            };
+        };
+    };
+    createTrack: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                venueId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TrackRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TrackDto"];
+                };
+            };
+        };
+    };
     listVenueSubmissions: {
         parameters: {
             query?: {
                 status?: "DRAFT" | "SUBMITTED" | "SCREENING" | "UNDER_REVIEW" | "DECISION" | "ACCEPTED" | "REJECTED" | "REVISION_REQUESTED";
+                trackId?: number;
             };
             header?: never;
             path: {
@@ -1305,6 +1619,58 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["RoleAssignmentDto"];
+                };
+            };
+        };
+    };
+    releaseDecisions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                venueId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReleaseRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ReleaseResultDto"];
+                };
+            };
+        };
+    };
+    assignReviewersInBulk: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                venueId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BulkAssignmentRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["BulkAssignmentDto"];
                 };
             };
         };
@@ -1936,6 +2302,28 @@ export interface operations {
             };
         };
     };
+    listPendingDecisions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                venueId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PendingDecisionDto"][];
+                };
+            };
+        };
+    };
     downloadSubmissionFile: {
         parameters: {
             query?: never;
@@ -2132,7 +2520,7 @@ export interface operations {
     listAuditEvents: {
         parameters: {
             query?: {
-                action?: "BOOTSTRAP_ADMIN" | "LOGIN" | "LOGIN_FAILED" | "LOGOUT" | "USER_REGISTERED" | "USER_CREATED" | "USER_UPDATED" | "PASSWORD_CHANGED" | "VENUE_CREATED" | "VENUE_UPDATED" | "ROLE_GRANTED" | "ROLE_REVOKED" | "SUBMISSION_CREATED" | "SUBMISSION_UPDATED" | "SUBMISSION_DELETED" | "SUBMISSION_SUBMITTED" | "SUBMISSION_STATUS_CHANGED" | "FILE_UPLOADED" | "FILE_REJECTED" | "FILE_DOWNLOADED" | "CONFLICT_DECLARED" | "CONFLICT_REMOVED" | "REVIEW_ROUND_STARTED" | "REVIEWER_INVITED" | "INVITATION_ACCEPTED" | "INVITATION_DECLINED" | "INVITATION_CANCELLED" | "REVIEW_DEADLINE_CHANGED" | "REVIEW_SUBMITTED" | "REVIEW_ROUND_CLOSED" | "DECISION_RECORDED" | "ADMIN_OVERRIDE";
+                action?: "BOOTSTRAP_ADMIN" | "LOGIN" | "LOGIN_FAILED" | "LOGOUT" | "USER_REGISTERED" | "USER_CREATED" | "USER_UPDATED" | "PASSWORD_CHANGED" | "VENUE_CREATED" | "VENUE_UPDATED" | "ROLE_GRANTED" | "ROLE_REVOKED" | "SUBMISSION_CREATED" | "SUBMISSION_UPDATED" | "SUBMISSION_DELETED" | "SUBMISSION_SUBMITTED" | "SUBMISSION_STATUS_CHANGED" | "FILE_UPLOADED" | "FILE_REJECTED" | "FILE_DOWNLOADED" | "CONFLICT_DECLARED" | "CONFLICT_REMOVED" | "REVIEW_ROUND_STARTED" | "REVIEWER_INVITED" | "INVITATION_ACCEPTED" | "INVITATION_DECLINED" | "INVITATION_CANCELLED" | "REVIEW_DEADLINE_CHANGED" | "REVIEW_SUBMITTED" | "REVIEW_ROUND_CLOSED" | "DECISION_RECORDED" | "DECISION_UPDATED" | "DECISIONS_RELEASED" | "TRACK_CREATED" | "TRACK_UPDATED" | "TRACK_DELETED" | "BULK_ASSIGNMENT" | "ADMIN_OVERRIDE";
                 actorId?: number;
                 venueId?: number;
                 adminOverride?: boolean;

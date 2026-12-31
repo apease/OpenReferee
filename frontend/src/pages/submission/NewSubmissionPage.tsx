@@ -8,6 +8,11 @@ export function NewSubmissionPage() {
   const venueId = Number(useParams().venueId);
   const navigate = useNavigate();
   const [venue, setVenue] = useState<Schemas["VenueDto"] | null>(null);
+  const [tracks, setTracks] = useState<Schemas["TrackDto"][]>([]);
+
+  useEffect(() => {
+    void api.GET("/api/venues/{venueId}/tracks", { params: { path: { venueId } } }).then(({ data }) => setTracks(data ?? []));
+  }, [venueId]);
 
   useEffect(() => {
     void api.GET("/api/venues/{venueId}", { params: { path: { venueId } } }).then(({ data }) => setVenue(data ?? null));
@@ -20,6 +25,7 @@ export function NewSubmissionPage() {
       <p>Save a draft first; you can upload the PDF and submit on the next page.</p>
       <SubmissionForm
         submitLabel="Save draft"
+        tracks={tracks}
         onSave={async (body) => {
           const { data, error, response } = await api.POST("/api/venues/{venueId}/submissions", {
             params: { path: { venueId } },

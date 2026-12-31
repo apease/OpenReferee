@@ -99,14 +99,21 @@ public class ReviewService {
         if (!canStartRound(s)) {
             throw Errors.conflict("This paper cannot be sent to review now");
         }
+        openRoundFor(s);
         Venue venue = venues.get(s.getVenueId());
-        int roundNo = (int) rounds.countBySubmissionId(submissionId) + 1;
-        ReviewRound round = rounds.save(
-                new ReviewRound(submissionId, roundNo, s.getCurrentVersion(), venue.getReviewCriteriaJson()));
-        submissions.changeStatus(s, SubmissionStatus.UNDER_REVIEW);
-        audit.record(AuditAction.REVIEW_ROUND_STARTED, s.getVenueId(), "SUBMISSION", submissionId,
-                Map.of("round", roundNo, "version", round.getVersionNo()));
         return roundsView(s, venue);
+    }
+
+    /** Opens the next round for the paper's current version. Callers check access and state. */
+    ReviewRound openRoundFor(Submission s) {
+        Venue venue = venues.get(s.getVenueId());
+        int roundNo = (int) rounds.countBySubmissionId(s.getId()) + 1;
+        ReviewRound round = rounds.save(
+                new ReviewRound(s.getId(), roundNo, s.getCurrentVersion(), venue.getReviewCriteriaJson()));
+        submissions.changeStatus(s, SubmissionStatus.UNDER_REVIEW);
+        audit.record(AuditAction.REVIEW_ROUND_STARTED, s.getVenueId(), "SUBMISSION", s.getId(),
+                Map.of("round", roundNo, "version", round.getVersionNo()));
+        return round;
     }
 
     @Transactional
@@ -132,20 +139,32 @@ public class ReviewService {
         if (submissionAccess.hasConflict(s, reviewer.getId(), reviewer.getEmail())) {
             throw Errors.conflict("This person has a conflict of interest with the paper");
         }
-        Instant due = dueAt != null ? dueAt
-                : Instant.now().plus(venues.get(s.getVenueId()).getReviewDays(), ChronoUnit.DAYS);
+        Instant due = dueAt != null ? dueAt : defaultDue(s);
         checkFuture(due);
-        ReviewAssignment a = assignments.findByRoundIdAndReviewerId(roundId, reviewer.getId())
+        ReviewAssignment a = createInvitation(round, s, reviewer, due, editor.id());
+        return editorView(a, reviewer, null);
+    }
+
+    Instant defaultDue(Submission s) {
+        return Instant.now().plus(venues.get(s.getVenueId()).getReviewDays(), ChronoUnit.DAYS);
+    }
+
+    /**
+     * Invites a reviewer to an open round, or invites them again after a decline or cancellation,
+     * and notifies them. Callers check access, conflicts and the deadline.
+     */
+    ReviewAssignment createInvitation(ReviewRound round, Submission s, AppUser reviewer, Instant due, long editorId) {
+        ReviewAssignment a = assignments.findByRoundIdAndReviewerId(round.getId(), reviewer.getId())
                 .map(existing -> {
                     if (existing.getStatus() != AssignmentStatus.DECLINED
                             && existing.getStatus() != AssignmentStatus.CANCELLED) {
                         throw Errors.conflict("This person has already been invited");
                     }
-                    existing.reinvite(editor.id(), due);
+                    existing.reinvite(editorId, due);
                     return existing;
                 })
-                .orElseGet(() -> assignments.save(new ReviewAssignment(roundId, reviewer.getId(), editor.id(), due)));
-        venues.ensureRole(s.getVenueId(), reviewer.getId(), VenueRole.REVIEWER, editor.id());
+                .orElseGet(() -> assignments.save(new ReviewAssignment(round.getId(), reviewer.getId(), editorId, due)));
+        venues.ensureRole(s.getVenueId(), reviewer.getId(), VenueRole.REVIEWER, editorId);
         audit.record(AuditAction.REVIEWER_INVITED, s.getVenueId(), "SUBMISSION", s.getId(),
                 Map.of("assignment", a.getId(), "reviewer", reviewer.getId(), "dueAt", due.toString()));
         Venue venue = venues.get(s.getVenueId());
@@ -160,7 +179,7 @@ public class ReviewService {
                 Please accept or decline the invitation in OpenReferee."""
                         .formatted(v.getTitle(), venue.getName(), day(due), v.getAbstractText()),
                 reviewPath(a));
-        return editorView(a, reviewer, null);
+        return a;
     }
 
     @Transactional
@@ -362,7 +381,7 @@ public class ReviewService {
 
     // ---- Helpers ----
 
-    private boolean canStartRound(Submission s) {
+    boolean canStartRound(Submission s) {
         return (s.getStatus() == SubmissionStatus.SUBMITTED || s.getStatus() == SubmissionStatus.SCREENING)
                 && rounds.findBySubmissionIdAndClosedAtIsNull(s.getId()).isEmpty();
     }
@@ -445,7 +464,7 @@ public class ReviewService {
         }
     }
 
-    private static void checkFuture(Instant dueAt) {
+    static void checkFuture(Instant dueAt) {
         if (!dueAt.isAfter(Instant.now())) {
             throw Errors.badRequest("The deadline must be in the future");
         }

@@ -9,6 +9,61 @@
     "description" : "Generated server url"
   } ],
   "paths" : {
+    "/api/tracks/{trackId}" : {
+      "put" : {
+        "tags" : [ "track-controller" ],
+        "operationId" : "updateTrack",
+        "parameters" : [ {
+          "name" : "trackId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/TrackRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TrackDto"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete" : {
+        "tags" : [ "track-controller" ],
+        "operationId" : "deleteTrack",
+        "parameters" : [ {
+          "name" : "trackId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      }
+    },
     "/api/submissions/{submissionId}" : {
       "get" : {
         "tags" : [ "submission-controller" ],
@@ -85,6 +140,43 @@
         "responses" : {
           "204" : {
             "description" : "No Content"
+          }
+        }
+      }
+    },
+    "/api/decisions/{decisionId}" : {
+      "put" : {
+        "tags" : [ "decision-controller" ],
+        "operationId" : "reviseDecision",
+        "parameters" : [ {
+          "name" : "decisionId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/DecisionRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DecisionDto"
+                }
+              }
+            }
           }
         }
       }
@@ -173,6 +265,71 @@
         }
       }
     },
+    "/api/venues/{venueId}/tracks" : {
+      "get" : {
+        "tags" : [ "track-controller" ],
+        "operationId" : "listTracks",
+        "parameters" : [ {
+          "name" : "venueId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/TrackDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "track-controller" ],
+        "operationId" : "createTrack",
+        "parameters" : [ {
+          "name" : "venueId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/TrackRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TrackDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/venues/{venueId}/submissions" : {
       "get" : {
         "tags" : [ "submission-controller" ],
@@ -192,6 +349,14 @@
           "schema" : {
             "type" : "string",
             "enum" : [ "DRAFT", "SUBMITTED", "SCREENING", "UNDER_REVIEW", "DECISION", "ACCEPTED", "REJECTED", "REVISION_REQUESTED" ]
+          }
+        }, {
+          "name" : "trackId",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
           }
         } ],
         "responses" : {
@@ -304,6 +469,80 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/RoleAssignmentDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/venues/{venueId}/decisions/release" : {
+      "post" : {
+        "tags" : [ "decision-controller" ],
+        "operationId" : "releaseDecisions",
+        "parameters" : [ {
+          "name" : "venueId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ReleaseRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ReleaseResultDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/venues/{venueId}/bulk-assignments" : {
+      "post" : {
+        "tags" : [ "review-controller" ],
+        "operationId" : "assignReviewersInBulk",
+        "parameters" : [ {
+          "name" : "venueId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/BulkAssignmentRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BulkAssignmentDto"
                 }
               }
             }
@@ -1098,6 +1337,36 @@
         }
       }
     },
+    "/api/venues/{venueId}/decisions/pending" : {
+      "get" : {
+        "tags" : [ "decision-controller" ],
+        "operationId" : "listPendingDecisions",
+        "parameters" : [ {
+          "name" : "venueId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/PendingDecisionDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/submissions/{submissionId}/versions/{versionNo}/file" : {
       "get" : {
         "tags" : [ "submission-controller" ],
@@ -1339,7 +1608,7 @@
           "required" : false,
           "schema" : {
             "type" : "string",
-            "enum" : [ "BOOTSTRAP_ADMIN", "LOGIN", "LOGIN_FAILED", "LOGOUT", "USER_REGISTERED", "USER_CREATED", "USER_UPDATED", "PASSWORD_CHANGED", "VENUE_CREATED", "VENUE_UPDATED", "ROLE_GRANTED", "ROLE_REVOKED", "SUBMISSION_CREATED", "SUBMISSION_UPDATED", "SUBMISSION_DELETED", "SUBMISSION_SUBMITTED", "SUBMISSION_STATUS_CHANGED", "FILE_UPLOADED", "FILE_REJECTED", "FILE_DOWNLOADED", "CONFLICT_DECLARED", "CONFLICT_REMOVED", "REVIEW_ROUND_STARTED", "REVIEWER_INVITED", "INVITATION_ACCEPTED", "INVITATION_DECLINED", "INVITATION_CANCELLED", "REVIEW_DEADLINE_CHANGED", "REVIEW_SUBMITTED", "REVIEW_ROUND_CLOSED", "DECISION_RECORDED", "ADMIN_OVERRIDE" ]
+            "enum" : [ "BOOTSTRAP_ADMIN", "LOGIN", "LOGIN_FAILED", "LOGOUT", "USER_REGISTERED", "USER_CREATED", "USER_UPDATED", "PASSWORD_CHANGED", "VENUE_CREATED", "VENUE_UPDATED", "ROLE_GRANTED", "ROLE_REVOKED", "SUBMISSION_CREATED", "SUBMISSION_UPDATED", "SUBMISSION_DELETED", "SUBMISSION_SUBMITTED", "SUBMISSION_STATUS_CHANGED", "FILE_UPLOADED", "FILE_REJECTED", "FILE_DOWNLOADED", "CONFLICT_DECLARED", "CONFLICT_REMOVED", "REVIEW_ROUND_STARTED", "REVIEWER_INVITED", "INVITATION_ACCEPTED", "INVITATION_DECLINED", "INVITATION_CANCELLED", "REVIEW_DEADLINE_CHANGED", "REVIEW_SUBMITTED", "REVIEW_ROUND_CLOSED", "DECISION_RECORDED", "DECISION_UPDATED", "DECISIONS_RELEASED", "TRACK_CREATED", "TRACK_UPDATED", "TRACK_DELETED", "BULK_ASSIGNMENT", "ADMIN_OVERRIDE" ]
           }
         }, {
           "name" : "actorId",
@@ -1472,6 +1741,53 @@
   },
   "components" : {
     "schemas" : {
+      "TrackRequest" : {
+        "type" : "object",
+        "properties" : {
+          "name" : {
+            "type" : "string",
+            "maxLength" : 200,
+            "minLength" : 0
+          },
+          "description" : {
+            "type" : "string",
+            "maxLength" : 5000,
+            "minLength" : 0
+          },
+          "submissionDeadline" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        },
+        "required" : [ "name" ]
+      },
+      "TrackDto" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "venueId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "description" : {
+            "type" : "string"
+          },
+          "submissionDeadline" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time"
+          },
+          "closed" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "closed", "description", "id", "name", "submissionDeadline", "venueId" ]
+      },
       "AuthorInput" : {
         "type" : "object",
         "properties" : {
@@ -1532,6 +1848,10 @@
             "type" : "string",
             "maxLength" : 50000,
             "minLength" : 0
+          },
+          "trackId" : {
+            "type" : "integer",
+            "format" : "int64"
           }
         },
         "required" : [ "authors", "title" ]
@@ -1640,6 +1960,10 @@
           "venue" : {
             "$ref" : "#/components/schemas/VenueDto"
           },
+          "track" : {
+            "type" : "null",
+            "$ref" : "#/components/schemas/TrackDto"
+          },
           "status" : {
             "type" : "string",
             "enum" : [ "DRAFT", "SUBMITTED", "SCREENING", "UNDER_REVIEW", "DECISION", "ACCEPTED", "REJECTED", "REVISION_REQUESTED" ]
@@ -1682,7 +2006,7 @@
             "$ref" : "#/components/schemas/SubmissionPermissionsDto"
           }
         },
-        "required" : [ "authors", "createdAt", "currentVersion", "id", "permissions", "status", "submittedAt", "submitterEmail", "submitterId", "submitterName", "venue", "versions" ]
+        "required" : [ "authors", "createdAt", "currentVersion", "id", "permissions", "status", "submittedAt", "submitterEmail", "submitterId", "submitterName", "track", "venue", "versions" ]
       },
       "SubmissionPermissionsDto" : {
         "type" : "object",
@@ -1739,6 +2063,9 @@
             "type" : "integer",
             "format" : "int32"
           },
+          "holdDecisions" : {
+            "type" : "boolean"
+          },
           "reviewCriteria" : {
             "type" : "array",
             "items" : {
@@ -1750,7 +2077,76 @@
             "format" : "date-time"
           }
         },
-        "required" : [ "anonymity", "createdAt", "description", "id", "kind", "name", "reviewCriteria", "reviewDays", "slug", "submissionsOpen" ]
+        "required" : [ "anonymity", "createdAt", "description", "holdDecisions", "id", "kind", "name", "reviewCriteria", "reviewDays", "slug", "submissionsOpen" ]
+      },
+      "DecisionRequest" : {
+        "type" : "object",
+        "properties" : {
+          "outcome" : {
+            "type" : "string",
+            "enum" : [ "ACCEPT", "MINOR_REVISION", "MAJOR_REVISION", "REJECT" ]
+          },
+          "letter" : {
+            "type" : "string",
+            "maxLength" : 50000,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "letter", "outcome" ]
+      },
+      "AuthorReviewDto" : {
+        "type" : "object",
+        "properties" : {
+          "label" : {
+            "type" : "string"
+          },
+          "reviewerName" : {
+            "type" : [ "string", "null" ]
+          },
+          "commentsToAuthor" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "commentsToAuthor", "label", "reviewerName" ]
+      },
+      "DecisionDto" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "versionNo" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "roundNo" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "outcome" : {
+            "type" : "string",
+            "enum" : [ "ACCEPT", "MINOR_REVISION", "MAJOR_REVISION", "REJECT" ]
+          },
+          "letter" : {
+            "type" : "string"
+          },
+          "decidedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "releasedAt" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time"
+          },
+          "reviews" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/AuthorReviewDto"
+            }
+          }
+        },
+        "required" : [ "decidedAt", "id", "letter", "outcome", "releasedAt", "reviews", "roundNo", "versionNo" ]
       },
       "ReviewRequest" : {
         "type" : "object",
@@ -1975,6 +2371,170 @@
         },
         "required" : [ "grantedAt", "id", "role", "userDisplayName", "userEmail", "userId", "venueId" ]
       },
+      "ReleaseRequest" : {
+        "type" : "object",
+        "properties" : {
+          "decisionIds" : {
+            "type" : "array",
+            "items" : {
+              "type" : "integer",
+              "format" : "int64"
+            }
+          },
+          "trackId" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }
+      },
+      "ReleaseResultDto" : {
+        "type" : "object",
+        "properties" : {
+          "released" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "skippedForConflict" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "released", "skippedForConflict" ]
+      },
+      "BulkAssignmentRequest" : {
+        "type" : "object",
+        "properties" : {
+          "submissionIds" : {
+            "type" : "array",
+            "items" : {
+              "type" : "integer",
+              "format" : "int64"
+            },
+            "maxItems" : 1000,
+            "minItems" : 0
+          },
+          "trackId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "reviewerEmails" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            },
+            "maxItems" : 1000,
+            "minItems" : 0
+          },
+          "reviewersPerPaper" : {
+            "type" : "integer",
+            "format" : "int32",
+            "maximum" : 10,
+            "minimum" : 1
+          },
+          "dueAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "apply" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "reviewersPerPaper" ]
+      },
+      "BulkAssignmentDto" : {
+        "type" : "object",
+        "properties" : {
+          "applied" : {
+            "type" : "boolean"
+          },
+          "papers" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PaperPlanDto"
+            }
+          },
+          "reviewers" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ReviewerLoadDto"
+            }
+          }
+        },
+        "required" : [ "applied", "papers", "reviewers" ]
+      },
+      "PaperPlanDto" : {
+        "type" : "object",
+        "properties" : {
+          "submissionId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "trackName" : {
+            "type" : [ "string", "null" ]
+          },
+          "existing" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "added" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ProposedReviewerDto"
+            }
+          },
+          "unfilled" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "skipped" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "added", "existing", "skipped", "submissionId", "title", "trackName", "unfilled" ]
+      },
+      "ProposedReviewerDto" : {
+        "type" : "object",
+        "properties" : {
+          "userId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "email" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "email", "name", "userId" ]
+      },
+      "ReviewerLoadDto" : {
+        "type" : "object",
+        "properties" : {
+          "userId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "email" : {
+            "type" : "string"
+          },
+          "before" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "after" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "after", "before", "email", "name", "userId" ]
+      },
       "EditorAssignmentDto" : {
         "type" : "object",
         "properties" : {
@@ -2077,75 +2637,6 @@
           }
         },
         "required" : [ "canStartRound", "defaultReviewDays", "rounds" ]
-      },
-      "DecisionRequest" : {
-        "type" : "object",
-        "properties" : {
-          "outcome" : {
-            "type" : "string",
-            "enum" : [ "ACCEPT", "MINOR_REVISION", "MAJOR_REVISION", "REJECT" ]
-          },
-          "letter" : {
-            "type" : "string",
-            "maxLength" : 50000,
-            "minLength" : 0
-          }
-        },
-        "required" : [ "letter", "outcome" ]
-      },
-      "AuthorReviewDto" : {
-        "type" : "object",
-        "properties" : {
-          "label" : {
-            "type" : "string"
-          },
-          "reviewerName" : {
-            "type" : [ "string", "null" ]
-          },
-          "commentsToAuthor" : {
-            "type" : "string"
-          }
-        },
-        "required" : [ "commentsToAuthor", "label", "reviewerName" ]
-      },
-      "DecisionDto" : {
-        "type" : "object",
-        "properties" : {
-          "id" : {
-            "type" : "integer",
-            "format" : "int64"
-          },
-          "versionNo" : {
-            "type" : "integer",
-            "format" : "int32"
-          },
-          "roundNo" : {
-            "type" : [ "integer", "null" ],
-            "format" : "int32"
-          },
-          "outcome" : {
-            "type" : "string",
-            "enum" : [ "ACCEPT", "MINOR_REVISION", "MAJOR_REVISION", "REJECT" ]
-          },
-          "letter" : {
-            "type" : "string"
-          },
-          "decidedAt" : {
-            "type" : "string",
-            "format" : "date-time"
-          },
-          "releasedAt" : {
-            "type" : [ "string", "null" ],
-            "format" : "date-time"
-          },
-          "reviews" : {
-            "type" : "array",
-            "items" : {
-              "$ref" : "#/components/schemas/AuthorReviewDto"
-            }
-          }
-        },
-        "required" : [ "decidedAt", "id", "letter", "outcome", "releasedAt", "reviews", "roundNo", "versionNo" ]
       },
       "ConflictRequest" : {
         "type" : "object",
@@ -2390,6 +2881,9 @@
             "maximum" : 365,
             "minimum" : 1
           },
+          "holdDecisions" : {
+            "type" : "boolean"
+          },
           "reviewCriteria" : {
             "type" : "array",
             "items" : {
@@ -2443,6 +2937,13 @@
           "venueName" : {
             "type" : "string"
           },
+          "trackId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int64"
+          },
+          "trackName" : {
+            "type" : [ "string", "null" ]
+          },
           "title" : {
             "type" : "string"
           },
@@ -2472,7 +2973,42 @@
             "format" : "date-time"
           }
         },
-        "required" : [ "authorNames", "createdAt", "currentVersion", "id", "status", "submittedAt", "submitterName", "title", "venueId", "venueName" ]
+        "required" : [ "authorNames", "createdAt", "currentVersion", "id", "status", "submittedAt", "submitterName", "title", "trackId", "trackName", "venueId", "venueName" ]
+      },
+      "PendingDecisionDto" : {
+        "type" : "object",
+        "properties" : {
+          "decisionId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "submissionId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "trackId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int64"
+          },
+          "trackName" : {
+            "type" : [ "string", "null" ]
+          },
+          "outcome" : {
+            "type" : "string",
+            "enum" : [ "ACCEPT", "MINOR_REVISION", "MAJOR_REVISION", "REJECT" ]
+          },
+          "decidedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "decidedBy" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "decidedAt", "decidedBy", "decisionId", "outcome", "submissionId", "title", "trackId", "trackName" ]
       },
       "DecisionOptionsDto" : {
         "type" : "object",
@@ -2483,9 +3019,16 @@
               "type" : "string",
               "enum" : [ "ACCEPT", "MINOR_REVISION", "MAJOR_REVISION", "REJECT" ]
             }
+          },
+          "held" : {
+            "type" : "boolean"
+          },
+          "pending" : {
+            "type" : "null",
+            "$ref" : "#/components/schemas/DecisionDto"
           }
         },
-        "required" : [ "outcomes" ]
+        "required" : [ "held", "outcomes", "pending" ]
       },
       "LetterDto" : {
         "type" : "object",
@@ -2634,7 +3177,7 @@
           },
           "action" : {
             "type" : "string",
-            "enum" : [ "BOOTSTRAP_ADMIN", "LOGIN", "LOGIN_FAILED", "LOGOUT", "USER_REGISTERED", "USER_CREATED", "USER_UPDATED", "PASSWORD_CHANGED", "VENUE_CREATED", "VENUE_UPDATED", "ROLE_GRANTED", "ROLE_REVOKED", "SUBMISSION_CREATED", "SUBMISSION_UPDATED", "SUBMISSION_DELETED", "SUBMISSION_SUBMITTED", "SUBMISSION_STATUS_CHANGED", "FILE_UPLOADED", "FILE_REJECTED", "FILE_DOWNLOADED", "CONFLICT_DECLARED", "CONFLICT_REMOVED", "REVIEW_ROUND_STARTED", "REVIEWER_INVITED", "INVITATION_ACCEPTED", "INVITATION_DECLINED", "INVITATION_CANCELLED", "REVIEW_DEADLINE_CHANGED", "REVIEW_SUBMITTED", "REVIEW_ROUND_CLOSED", "DECISION_RECORDED", "ADMIN_OVERRIDE" ]
+            "enum" : [ "BOOTSTRAP_ADMIN", "LOGIN", "LOGIN_FAILED", "LOGOUT", "USER_REGISTERED", "USER_CREATED", "USER_UPDATED", "PASSWORD_CHANGED", "VENUE_CREATED", "VENUE_UPDATED", "ROLE_GRANTED", "ROLE_REVOKED", "SUBMISSION_CREATED", "SUBMISSION_UPDATED", "SUBMISSION_DELETED", "SUBMISSION_SUBMITTED", "SUBMISSION_STATUS_CHANGED", "FILE_UPLOADED", "FILE_REJECTED", "FILE_DOWNLOADED", "CONFLICT_DECLARED", "CONFLICT_REMOVED", "REVIEW_ROUND_STARTED", "REVIEWER_INVITED", "INVITATION_ACCEPTED", "INVITATION_DECLINED", "INVITATION_CANCELLED", "REVIEW_DEADLINE_CHANGED", "REVIEW_SUBMITTED", "REVIEW_ROUND_CLOSED", "DECISION_RECORDED", "DECISION_UPDATED", "DECISIONS_RELEASED", "TRACK_CREATED", "TRACK_UPDATED", "TRACK_DELETED", "BULK_ASSIGNMENT", "ADMIN_OVERRIDE" ]
           },
           "venueId" : {
             "type" : [ "integer", "null" ],

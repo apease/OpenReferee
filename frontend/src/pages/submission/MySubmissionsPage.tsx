@@ -30,10 +30,12 @@ export function SubmissionTable({
   items,
   showVenue = false,
   showAuthors = false,
+  showTrack = false,
 }: {
   items: Schemas["SubmissionSummaryDto"][];
   showVenue?: boolean;
   showAuthors?: boolean;
+  showTrack?: boolean;
 }) {
   return (
     <table>
@@ -41,6 +43,7 @@ export function SubmissionTable({
         <tr>
           <th scope="col">Title</th>
           {showVenue && <th scope="col">Venue</th>}
+          {showTrack && <th scope="col">Track</th>}
           {showAuthors && <th scope="col">Authors</th>}
           <th scope="col">Status</th>
           <th scope="col">Version</th>
@@ -54,6 +57,7 @@ export function SubmissionTable({
               <Link to={`/submissions/${s.id}`}>{s.title}</Link>
             </td>
             {showVenue && <td>{s.venueName}</td>}
+            {showTrack && <td>{s.trackName ?? "-"}</td>}
             {showAuthors && <td>{s.authorNames.join(", ")}</td>}
             <td>{STATUS_LABELS[s.status]}</td>
             <td>{s.currentVersion}</td>

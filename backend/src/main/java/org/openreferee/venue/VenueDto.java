@@ -12,11 +12,12 @@ public record VenueDto(
         VenueAnonymity anonymity,
         boolean submissionsOpen,
         int reviewDays,
+        boolean holdDecisions,
         List<ReviewCriterion> reviewCriteria,
         Instant createdAt) {
 
     public static VenueDto of(Venue v) {
         return new VenueDto(v.getId(), v.getSlug(), v.getName(), v.getKind(), v.getDescription(), v.getAnonymity(),
-                v.isSubmissionsOpen(), v.getReviewDays(), v.getReviewCriteria(), v.getCreatedAt());
+                v.isSubmissionsOpen(), v.getReviewDays(), v.isHoldDecisions(), v.getReviewCriteria(), v.getCreatedAt());
     }
 }

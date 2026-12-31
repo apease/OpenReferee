@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { Link, useParams } from "react-router";
 import { api, errorMessage, type Schemas } from "../api/client";
 import { ErrorMessage } from "../components/ErrorMessage";
+import { TracksEditor } from "../components/TracksEditor";
 import { ANONYMITY_LABELS } from "../labels";
 
 type Anonymity = Schemas["VenueDto"]["anonymity"];
@@ -32,6 +33,7 @@ export function VenueSettingsPage() {
         anonymity: venue.anonymity,
         submissionsOpen: venue.submissionsOpen,
         reviewDays: venue.reviewDays,
+        holdDecisions: venue.holdDecisions,
         reviewCriteria: venue.reviewCriteria,
       },
     });
@@ -77,6 +79,14 @@ export function VenueSettingsPage() {
           />
           Accepting new submissions
         </label>
+        <label className="check">
+          <input
+            type="checkbox"
+            checked={venue.holdDecisions}
+            onChange={(e) => setVenue({ ...venue, holdDecisions: e.target.checked })}
+          />
+          Hold decisions until they are released together (usual for conferences)
+        </label>
         <label>
           Review period in days <span className="hint">(the default deadline for new invitations)</span>
           <input
@@ -93,6 +103,7 @@ export function VenueSettingsPage() {
         {saved && <p role="status">Saved.</p>}
         <button type="submit">Save settings</button>
       </form>
+      {venue.kind === "CONFERENCE" && <TracksEditor venueId={venueId} />}
     </section>
   );
 }

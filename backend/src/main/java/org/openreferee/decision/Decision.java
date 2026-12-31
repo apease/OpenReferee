@@ -43,6 +43,16 @@ public class Decision {
         this.decidedAt = Instant.now();
     }
 
+    /** Changes a decision that has not been released yet. */
+    public void revise(DecisionOutcome outcome, String letter) {
+        if (isReleased()) {
+            throw new IllegalStateException("A released decision cannot be changed");
+        }
+        this.outcome = outcome;
+        this.letter = letter.strip();
+        this.decidedAt = Instant.now();
+    }
+
     public void release(Instant when) {
         this.releasedAt = when;
     }

@@ -20,6 +20,7 @@ public class Submission {
 
     private Long venueId;
     private Long submitterId;
+    private Long trackId;
 
     @Enumerated(EnumType.STRING)
     private SubmissionStatus status = SubmissionStatus.DRAFT;
@@ -42,6 +43,14 @@ public class Submission {
 
     public Long getVenueId() {
         return venueId;
+    }
+
+    public Long getTrackId() {
+        return trackId;
+    }
+
+    public void setTrackId(Long trackId) {
+        this.trackId = trackId;
     }
 
     public Long getSubmitterId() {

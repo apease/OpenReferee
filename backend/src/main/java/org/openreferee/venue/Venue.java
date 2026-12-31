@@ -39,6 +39,7 @@ public class Venue {
 
     private boolean submissionsOpen;
     private int reviewDays = 21;
+    private boolean holdDecisions;
 
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(columnDefinition = "jsonb")
@@ -60,6 +61,7 @@ public class Venue {
         this.name = name.trim();
         this.kind = kind;
         this.reviewCriteria = DEFAULT_CRITERIA;
+        this.holdDecisions = kind == VenueKind.CONFERENCE;
         this.createdAt = Instant.now();
     }
 
@@ -105,6 +107,15 @@ public class Venue {
 
     public void setSubmissionsOpen(boolean submissionsOpen) {
         this.submissionsOpen = submissionsOpen;
+    }
+
+    /** True if decisions wait for an editor to release them together, as conferences usually do. */
+    public boolean isHoldDecisions() {
+        return holdDecisions;
+    }
+
+    public void setHoldDecisions(boolean holdDecisions) {
+        this.holdDecisions = holdDecisions;
     }
 
     public int getReviewDays() {

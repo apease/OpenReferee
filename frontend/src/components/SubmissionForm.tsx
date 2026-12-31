@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
 import type { Schemas } from "../api/client";
+import { formatDate } from "../labels";
 import { ErrorMessage } from "./ErrorMessage";
 
 type Request = Schemas["SubmissionRequest"];
@@ -13,10 +14,12 @@ export function SubmissionForm({
   submitLabel,
   onSave,
   isRevision = false,
+  tracks = [],
 }: {
   initial?: Request;
   submitLabel: string;
   isRevision?: boolean;
+  tracks?: Schemas["TrackDto"][];
   onSave: (req: Request) => Promise<string | null>;
 }) {
   const [title, setTitle] = useState(initial?.title ?? "");
@@ -31,6 +34,7 @@ export function SubmissionForm({
     })) ?? [{ ...emptyAuthor, corresponding: true }],
   );
   const [response, setResponse] = useState(initial?.responseToReviewers ?? "");
+  const [trackId, setTrackId] = useState<number | "">(initial?.trackId ?? "");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -57,6 +61,7 @@ export function SubmissionForm({
           .filter(Boolean),
         authors: authors.map((a) => ({ ...a, email: a.email || undefined })),
         responseToReviewers: isRevision ? response : undefined,
+        trackId: trackId === "" ? undefined : trackId,
       }),
     );
     setBusy(false);
@@ -64,6 +69,20 @@ export function SubmissionForm({
 
   return (
     <form onSubmit={submit}>
+      {tracks.length > 0 && (
+        <label>
+          Track
+          <select required value={trackId} onChange={(e) => setTrackId(e.target.value ? Number(e.target.value) : "")}>
+            <option value="">Choose a track...</option>
+            {tracks.map((t) => (
+              <option key={t.id} value={t.id} disabled={t.closed && t.id !== initial?.trackId}>
+                {t.name}
+                {t.submissionDeadline && ` (deadline ${formatDate(t.submissionDeadline)}${t.closed ? ", closed" : ""})`}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
       <label>
         Title
         <input required maxLength={500} value={title} onChange={(e) => setTitle(e.target.value)} />

@@ -62,11 +62,13 @@ public class SubmissionController {
         return service.view(service.create(venueId, req).getId());
     }
 
-    /** The venue's submissions for its editors, optionally limited to one status. */
+    /** The venue's submissions for its editors, optionally limited to one status or track. */
     @GetMapping("/api/venues/{venueId}/submissions")
     public List<SubmissionSummaryDto> listVenueSubmissions(
-            @PathVariable long venueId, @RequestParam(required = false) SubmissionStatus status) {
-        return service.forVenue(venueId, status);
+            @PathVariable long venueId,
+            @RequestParam(required = false) SubmissionStatus status,
+            @RequestParam(required = false) Long trackId) {
+        return service.forVenue(venueId, status, trackId);
     }
 
     @GetMapping("/api/submissions/mine")

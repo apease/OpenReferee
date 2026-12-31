@@ -88,6 +88,10 @@ public class VenueService {
             venue.setSubmissionsOpen(req.submissionsOpen());
             changes.put("submissionsOpen", req.submissionsOpen());
         }
+        if (req.holdDecisions() != null) {
+            venue.setHoldDecisions(req.holdDecisions());
+            changes.put("holdDecisions", req.holdDecisions());
+        }
         if (req.reviewDays() != null) {
             venue.setReviewDays(req.reviewDays());
             changes.put("reviewDays", req.reviewDays());

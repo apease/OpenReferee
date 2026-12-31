@@ -18,6 +18,8 @@ export function SubmissionPage() {
   const { me } = useAuth();
   const [s, setS] = useState<Submission | null>(null);
   const [editing, setEditing] = useState(false);
+  const [decisionsKey, setDecisionsKey] = useState(0);
+  const [tracks, setTracks] = useState<Schemas["TrackDto"][]>([]);
   const [error, setError] = useState<string | null>(null);
   const path = { params: { path: { submissionId } } };
 
@@ -32,6 +34,12 @@ export function SubmissionPage() {
   useEffect(() => {
     void load();
   }, [load]);
+
+  const venueId = s?.venue.id;
+  useEffect(() => {
+    if (venueId == null) return;
+    void api.GET("/api/venues/{venueId}/tracks", { params: { path: { venueId } } }).then(({ data }) => setTracks(data ?? []));
+  }, [venueId]);
 
   async function act(call: Promise<{ data?: Submission; error?: unknown; response: Response }>) {
     setError(null);
@@ -48,7 +56,9 @@ export function SubmissionPage() {
   return (
     <section className="medium">
       <p className="hint">
-        {s.venue.name} &middot; {ANONYMITY_LABELS[s.venue.anonymity]} review &middot; submission {s.id}
+        {s.venue.name}
+        {s.track && <> &middot; {s.track.name} track</>} &middot; {ANONYMITY_LABELS[s.venue.anonymity]} review &middot;
+        submission {s.id}
       </p>
       <h1>{current.title}</h1>
       <p>
@@ -70,7 +80,12 @@ export function SubmissionPage() {
           <SubmissionForm
             submitLabel="Save"
             isRevision={current.versionNo > 1}
-            initial={{ ...current, authors: s.authors.map((a) => ({ ...a, email: a.email ?? undefined })) }}
+            tracks={tracks}
+            initial={{
+              ...current,
+              trackId: s.track?.id,
+              authors: s.authors.map((a) => ({ ...a, email: a.email ?? undefined })),
+            }}
             onSave={async (body) => {
               const { data, error, response } = await api.PUT("/api/submissions/{submissionId}", { ...path, body });
               if (!data) return errorMessage(error, response);
@@ -161,9 +176,18 @@ export function SubmissionPage() {
 
       {p.handle && <ReviewPanel submissionId={s.id} status={s.status} onChange={() => void load()} />}
 
-      {p.handle && <DecisionPanel submissionId={s.id} status={s.status} onDecided={() => void load()} />}
+      {p.handle && (
+        <DecisionPanel
+          submissionId={s.id}
+          status={s.status}
+          onDecided={() => {
+            setDecisionsKey((k) => k + 1);
+            void load();
+          }}
+        />
+      )}
 
-      <DecisionList submissionId={s.id} status={s.status} />
+      <DecisionList submissionId={s.id} status={s.status} refreshKey={decisionsKey} />
 
       {(p.handle || s.submitterId === me?.id) && (
         <ConflictsPanel submissionId={s.id} asOwner={s.submitterId === me?.id} />

@@ -8,6 +8,7 @@ import jakarta.validation.constraints.Size;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.Instant;
 import java.util.List;
+import org.openreferee.venue.TrackDtos.TrackDto;
 import org.openreferee.venue.VenueDto;
 
 /** Request and response bodies for submissions. */
@@ -27,7 +28,8 @@ public final class SubmissionDtos {
             @Size(max = 10000) String abstractText,
             @Size(max = 20) List<@Size(max = 100) String> keywords,
             @NotNull @Size(max = 50) List<@Valid AuthorInput> authors,
-            @Size(max = 50000) String responseToReviewers) {}
+            @Size(max = 50000) String responseToReviewers,
+            Long trackId) {}
 
     public record AuthorDto(
             String name, @Schema(nullable = true) String email, String affiliation, boolean corresponding) {
@@ -76,6 +78,7 @@ public final class SubmissionDtos {
     public record SubmissionDto(
             long id,
             VenueDto venue,
+            @Schema(nullable = true) TrackDto track,
             SubmissionStatus status,
             int currentVersion,
             long submitterId,
@@ -91,6 +94,8 @@ public final class SubmissionDtos {
             long id,
             long venueId,
             String venueName,
+            @Schema(nullable = true) Long trackId,
+            @Schema(nullable = true) String trackName,
             String title,
             SubmissionStatus status,
             int currentVersion,

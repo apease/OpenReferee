@@ -34,6 +34,12 @@ public enum AuditAction {
     REVIEW_SUBMITTED,
     REVIEW_ROUND_CLOSED,
     DECISION_RECORDED,
+    DECISION_UPDATED,
+    DECISIONS_RELEASED,
+    TRACK_CREATED,
+    TRACK_UPDATED,
+    TRACK_DELETED,
+    BULK_ASSIGNMENT,
     /** An administrator used powers beyond their own venue roles. */
     ADMIN_OVERRIDE
 }

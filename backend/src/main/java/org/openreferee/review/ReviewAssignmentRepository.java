@@ -49,6 +49,18 @@ public interface ReviewAssignmentRepository extends JpaRepository<ReviewAssignme
 
     List<ReviewAssignment> findByRoundIdAndStatusIn(long roundId, Collection<AssignmentStatus> statuses);
 
+    List<ReviewAssignment> findByRoundId(long roundId);
+
+    /** Rows of (reviewer id, count) of the given statuses across the venue's open rounds. */
+    @Query("""
+            select a.reviewerId, count(a) from ReviewAssignment a, ReviewRound r, Submission s
+            where a.roundId = r.id and r.submissionId = s.id and s.venueId = :venueId
+              and r.closedAt is null and a.status in :statuses
+            group by a.reviewerId
+            """)
+    List<Object[]> countOpenByReviewer(
+            @Param("venueId") long venueId, @Param("statuses") Collection<AssignmentStatus> statuses);
+
     /** True if the reviewer accepted (or completed) a review of this paper version. */
     default boolean hasAcceptedForVersion(long submissionId, int versionNo, long reviewerId) {
         return existsForVersion(submissionId, versionNo, reviewerId,

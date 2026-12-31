@@ -24,9 +24,21 @@ import org.springframework.web.bind.annotation.RestController;
 public class ReviewController {
 
     private final ReviewService service;
+    private final BulkAssignmentService bulk;
 
-    public ReviewController(ReviewService service) {
+    public ReviewController(ReviewService service, BulkAssignmentService bulk) {
         this.service = service;
+        this.bulk = bulk;
+    }
+
+    /**
+     * Plans, and with {@code apply} makes, reviewer assignments across many papers in a venue,
+     * balancing reviewers' loads and respecting conflicts of interest.
+     */
+    @PostMapping("/api/venues/{venueId}/bulk-assignments")
+    public BulkAssignmentDtos.BulkAssignmentDto assignReviewersInBulk(
+            @PathVariable long venueId, @Valid @RequestBody BulkAssignmentDtos.BulkAssignmentRequest req) {
+        return bulk.assign(venueId, req);
     }
 
     /** The paper's review rounds as its editors see them, with submitted reviews. */

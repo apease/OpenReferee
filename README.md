@@ -5,8 +5,9 @@ A free, web-based application for managing paper submission, peer review and acc
 **Status:** phases 1 to 4 of [PLAN.md](PLAN.md), the first usable release, are built: foundation
 (project setup, database, login, roles and audit log), submission (venue settings, paper form,
 PDF uploads with virus scanning, and versions), review (invitations, conflicts of interest, review
-forms and deadlines) and decisions (revision rounds, decision letters and notifications). Phases 5
-(conference tools) and 6 (launch readiness) remain.
+forms and deadlines) and decisions (revision rounds, decision letters and notifications). Phase 5,
+conference tools (tracks, bulk assignment and batch release), is built too. Phase 6 (launch
+readiness) remains.
 
 ## Layout
 
@@ -145,9 +146,9 @@ cd frontend && npm run gen:api && npm run build
 - When the reviews are in, the editor closes the round, which cancels invitations still
   outstanding, and the paper awaits a decision: accept, minor or major revision, or reject. Before
   review, a paper can only be rejected.
-- The editor starts from a drafted letter and edits it. Sending the decision releases it at once
-  (conferences will hold decisions for batch release in phase 5). A released decision is final,
-  which the database enforces.
+- The editor starts from a drafted letter and edits it. At journals, sending the decision releases
+  it at once; venues that hold decisions (conferences, by default) keep it until released, as
+  below. A released decision is final, which the database enforces.
 - Authors see the letter with each review's comments to the author, labelled "Reviewer 1",
   "Reviewer 2" and so on. Reviewers are named only at venues with open review. Scores and
   confidential comments are never shown to authors.
@@ -162,3 +163,20 @@ cd frontend && npm run gen:api && npm run build
 - Email is queued in the database in the same transaction as the action it reports, then sent by a
   background job that retries failures with growing delays (up to six hours apart) and gives up
   after ten attempts. A mail outage delays notifications but never loses them.
+
+## Conference tools
+
+- **Tracks.** A conference can have tracks, each with an optional submission deadline. When a
+  venue has tracks, authors must choose one. After a track's deadline, new papers cannot be
+  created in it or submitted to it; drafts can still be edited, and editors can move papers
+  between tracks. Editors filter the venue's papers by track.
+- **Bulk assignment.** Editors assign reviewers to many papers at once, from the venue's reviewers
+  or a list of emails, with a target number per paper. Papers with the fewest eligible reviewers are
+  staffed first, and each place goes to the eligible reviewer with the fewest open requests in the
+  venue. Conflicted reviewers, and anyone already asked in the paper's round, are never chosen. The
+  plan is previewed first; applying it sends papers to review where needed and invites everyone.
+  Running it again tops papers up to the target, and unfilled places are reported.
+- **Batch release.** Venues can hold decisions (conferences do by default). A held decision is
+  invisible to the authors, can still be edited, and is released with the others from the venue's
+  page, for the whole venue or one track. Authors are notified only on release. Papers the
+  releasing editor is conflicted with are skipped and counted.

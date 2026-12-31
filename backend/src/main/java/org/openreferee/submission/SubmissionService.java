@@ -29,6 +29,9 @@ import org.openreferee.submission.SubmissionDtos.SubmissionRequest;
 import org.openreferee.submission.SubmissionDtos.SubmissionSummaryDto;
 import org.openreferee.user.AppUser;
 import org.openreferee.user.AppUserRepository;
+import org.openreferee.venue.Track;
+import org.openreferee.venue.TrackDtos.TrackDto;
+import org.openreferee.venue.TrackRepository;
 import org.openreferee.venue.Venue;
 import org.openreferee.venue.VenueDto;
 import org.openreferee.venue.VenueRepository;
@@ -61,6 +64,7 @@ public class SubmissionService {
     private final VirusScanner scanner;
     private final OpenRefereeProperties properties;
     private final NotificationService notifications;
+    private final TrackRepository tracks;
 
     public SubmissionService(
             SubmissionRepository submissions,
@@ -75,7 +79,8 @@ public class SubmissionService {
             FileStorage storage,
             VirusScanner scanner,
             OpenRefereeProperties properties,
-            NotificationService notifications) {
+            NotificationService notifications,
+            TrackRepository tracks) {
         this.submissions = submissions;
         this.versions = versions;
         this.authors = authors;
@@ -89,6 +94,7 @@ public class SubmissionService {
         this.scanner = scanner;
         this.properties = properties;
         this.notifications = notifications;
+        this.tracks = tracks;
     }
 
     public Submission get(long submissionId) {
@@ -112,7 +118,9 @@ public class SubmissionService {
         if (!venue.isSubmissionsOpen()) {
             throw Errors.conflict("This venue is not accepting submissions");
         }
-        Submission s = submissions.save(new Submission(venueId, user.id()));
+        Submission s = new Submission(venueId, user.id());
+        s.setTrackId(checkTrack(venueId, req.trackId(), true));
+        submissions.save(s);
         PaperVersion v = new PaperVersion(s.getId(), 1);
         v.setContent(req.title(), req.abstractText(), req.keywords());
         versions.save(v);
@@ -135,6 +143,9 @@ public class SubmissionService {
         if (!asOwner) {
             submissionAccess.requireEditor(s, "edit details of");
         }
+        boolean trackChanged = !java.util.Objects.equals(req.trackId(), s.getTrackId());
+        s.setTrackId(checkTrack(s.getVenueId(), req.trackId(),
+                trackChanged && asOwner && s.getStatus() == SubmissionStatus.DRAFT));
         v.setContent(req.title(), req.abstractText(), req.keywords());
         if (req.responseToReviewers() != null) {
             v.setResponseToReviewers(req.responseToReviewers());
@@ -214,6 +225,9 @@ public class SubmissionService {
         boolean firstVersion = s.getStatus() == SubmissionStatus.DRAFT;
         if (firstVersion && !venueService.get(s.getVenueId()).isSubmissionsOpen()) {
             throw Errors.conflict("This venue is not accepting submissions");
+        }
+        if (firstVersion) {
+            checkTrack(s.getVenueId(), s.getTrackId(), true);
         }
         List<Author> byline = authors.findBySubmissionIdOrderByPositionAsc(s.getId());
         if (v.getAbstractText().isBlank()) throw Errors.badRequest("An abstract is required");
@@ -325,7 +339,7 @@ public class SubmissionService {
 
     /** The venue's submissions as its editors see them, leaving out drafts and the editor's own papers. */
     @Transactional(readOnly = true)
-    public List<SubmissionSummaryDto> forVenue(long venueId, SubmissionStatus status) {
+    public List<SubmissionSummaryDto> forVenue(long venueId, SubmissionStatus status, Long trackId) {
         venueService.get(venueId);
         AppUserPrincipal user = access.currentUser();
         if (!user.systemAdmin() && !access.hasVenueRole(user.id(), venueId, VenueRole.EDITOR)) {
@@ -335,9 +349,32 @@ public class SubmissionService {
                 : EDITOR_VISIBLE.contains(status) ? List.of(status) : List.of();
         List<Submission> list = submissions.findByVenueIdAndStatusInOrderBySubmittedAtDesc(venueId, statuses)
                 .stream()
+                .filter(s -> trackId == null || trackId.equals(s.getTrackId()))
                 .filter(s -> !submissionAccess.hasConflict(s, user))
                 .toList();
         return summaries(list);
+    }
+
+    /**
+     * Validates a submission's track. A venue with tracks requires one; a venue without allows none.
+     *
+     * @param enforceDeadline whether a track whose deadline has passed is refused
+     * @return the track id to store
+     */
+    private Long checkTrack(long venueId, Long trackId, boolean enforceDeadline) {
+        if (trackId == null) {
+            if (tracks.existsByVenueId(venueId)) {
+                throw Errors.badRequest("Choose a track for this submission");
+            }
+            return null;
+        }
+        Track track = tracks.findById(trackId)
+                .filter(t -> t.getVenueId() == venueId)
+                .orElseThrow(() -> Errors.badRequest("This track does not belong to the venue"));
+        if (enforceDeadline && track.isClosed(Instant.now())) {
+            throw Errors.conflict("The submission deadline for the " + track.getName() + " track has passed");
+        }
+        return trackId;
     }
 
     private void replaceAuthors(long submissionId, List<AuthorInput> inputs) {
@@ -371,6 +408,7 @@ public class SubmissionService {
         return new SubmissionDto(
                 s.getId(),
                 VenueDto.of(venue),
+                s.getTrackId() == null ? null : tracks.findById(s.getTrackId()).map(TrackDto::of).orElse(null),
                 s.getStatus(),
                 s.getCurrentVersion(),
                 submitter.getId(),
@@ -398,6 +436,10 @@ public class SubmissionService {
                         Collectors.mapping(Author::getName, Collectors.toList())));
         Map<Long, Venue> venueById = venues.findAllById(list.stream().map(Submission::getVenueId).toList()).stream()
                 .collect(Collectors.toMap(Venue::getId, Function.identity()));
+        Map<Long, String> trackNames = tracks.findAllById(
+                        list.stream().map(Submission::getTrackId).filter(java.util.Objects::nonNull).toList())
+                .stream()
+                .collect(Collectors.toMap(Track::getId, Track::getName));
         Map<Long, AppUser> submitterById = users.findAllById(list.stream().map(Submission::getSubmitterId).toList())
                 .stream()
                 .collect(Collectors.toMap(AppUser::getId, Function.identity()));
@@ -406,6 +448,8 @@ public class SubmissionService {
                         s.getId(),
                         s.getVenueId(),
                         venueById.get(s.getVenueId()).getName(),
+                        s.getTrackId(),
+                        s.getTrackId() == null ? null : trackNames.get(s.getTrackId()),
                         current.get(s.getId()).getTitle(),
                         s.getStatus(),
                         s.getCurrentVersion(),
