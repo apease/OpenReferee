@@ -1,4 +1,5 @@
 import { BrowserRouter, Navigate, Route, Routes } from "react-router";
+import { BASE_PATH } from "./api/client";
 import { AuthProvider, useAuth } from "./auth";
 import { RequireAuth } from "./components/Guards";
 import { Layout } from "./components/Layout";
@@ -25,7 +26,7 @@ import { VenueSubmissionsPage } from "./pages/submission/VenueSubmissionsPage";
 export function App() {
   return (
     <AuthProvider>
-      <BrowserRouter>
+      <BrowserRouter basename={BASE_PATH || undefined}>
         <Routes>
           <Route element={<Layout />}>
             <Route path="/login" element={<LoginPage />} />

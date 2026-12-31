@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { useParams } from "react-router";
-import { api, errorMessage, type Schemas } from "../../api/client";
+import { api, apiUrl, errorMessage, type Schemas } from "../../api/client";
 import { ErrorMessage } from "../../components/ErrorMessage";
 import { ReviewView } from "../../components/ReviewView";
 import { ANONYMITY_LABELS, ASSIGNMENT_LABELS, RECOMMENDATION_LABELS, formatDay } from "../../labels";
@@ -76,7 +76,7 @@ export function ReviewPage() {
       )}
       {a.fileAvailable && (
         <p>
-          <a className="button" href={`/api/submissions/${a.submissionId}/versions/${a.versionNo}/file`}>
+          <a className="button" href={apiUrl(`/api/submissions/${a.submissionId}/versions/${a.versionNo}/file`)}>
             Download the paper (PDF)
           </a>
         </p>

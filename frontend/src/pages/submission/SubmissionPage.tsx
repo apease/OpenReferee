@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { useNavigate, useParams } from "react-router";
-import { api, errorMessage, type Schemas } from "../../api/client";
+import { api, apiUrl, errorMessage, type Schemas } from "../../api/client";
 import { BlindNotice } from "../../components/BlindNotice";
 import { ConflictsPanel } from "../../components/ConflictsPanel";
 import { DecisionList, DecisionPanel } from "../../components/DecisionPanel";
@@ -162,7 +162,7 @@ export function SubmissionPage() {
               <td>{v.versionNo}</td>
               <td>
                 {v.fileName ? (
-                  <a href={`/api/submissions/${s.id}/versions/${v.versionNo}/file`}>{v.fileName}</a>
+                  <a href={apiUrl(`/api/submissions/${s.id}/versions/${v.versionNo}/file`)}>{v.fileName}</a>
                 ) : (
                   "Not uploaded"
                 )}

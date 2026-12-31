@@ -84,7 +84,8 @@ Outside development, create the first administrator by setting `OPENREFEREE_ADMI
 | `MAIL_HOST`, `MAIL_PORT` | `localhost`, `1025` | SMTP server for notifications |
 | `MAIL_USERNAME`, `MAIL_PASSWORD` | empty | SMTP credentials, if needed |
 | `MAIL_FROM` | `OpenReferee <no-reply@openreferee.local>` | Sender address |
-| `OPENREFEREE_PUBLIC_URL` | `http://localhost:5173` | Base of links in emails |
+| `OPENREFEREE_PUBLIC_URL` | `http://localhost:5173` | Base of links in emails, including any base path |
+| `OPENREFEREE_BASE_PATH` | empty | Serve under a path such as `/openreferee`; also needed when building the frontend (see [operations](docs/operations.md#serving-under-a-path)) |
 
 clamd's `StreamMaxLength` must be at least the 50 MB upload limit. If clamd cannot be reached,
 uploads are refused rather than stored unscanned.

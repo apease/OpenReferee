@@ -4,6 +4,14 @@ import type { components, paths } from "./schema";
 /** Request and response types from the generated OpenAPI schema. */
 export type Schemas = components["schemas"];
 
+/** The path the app is served under, without a trailing slash; empty at the site root. */
+export const BASE_PATH = import.meta.env.BASE_URL.replace(/\/+$/, "");
+
+/** The browser URL of an API path, for links and downloads that bypass the typed client. */
+export function apiUrl(path: string): string {
+  return BASE_PATH + path;
+}
+
 const CSRF_COOKIE = "XSRF-TOKEN";
 const CSRF_HEADER = "X-XSRF-TOKEN";
 const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
@@ -20,7 +28,7 @@ const csrf: Middleware = {
   async onRequest({ request }) {
     if (SAFE_METHODS.has(request.method)) return undefined;
     if (!readCookie(CSRF_COOKIE)) {
-      await fetch("/api/auth/csrf", { credentials: "same-origin" });
+      await fetch(apiUrl("/api/auth/csrf"), { credentials: "same-origin" });
     }
     const token = readCookie(CSRF_COOKIE);
     if (token) request.headers.set(CSRF_HEADER, decodeURIComponent(token));
@@ -28,7 +36,7 @@ const csrf: Middleware = {
   },
 };
 
-export const api = createClient<paths>({ baseUrl: "", credentials: "same-origin" });
+export const api = createClient<paths>({ baseUrl: BASE_PATH, credentials: "same-origin" });
 api.use(csrf);
 
 /** A readable message for a failed API call. */

@@ -40,6 +40,8 @@ management:
 
 server:
   servlet:
+    # Serve under a path such as /openreferee instead of the site root. Empty means the root.
+    context-path: ${OPENREFEREE_BASE_PATH:}
     session:
       timeout: 8h
       cookie:

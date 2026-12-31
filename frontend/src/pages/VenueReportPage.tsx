@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
-import { api, errorMessage, type Schemas } from "../api/client";
+import { api, apiUrl, errorMessage, type Schemas } from "../api/client";
 import { ErrorMessage } from "../components/ErrorMessage";
 import { OUTCOME_LABELS, STATUS_LABELS } from "../labels";
 
@@ -28,7 +28,7 @@ export function VenueReportPage() {
       <h1>{r.venueName}: report</h1>
       <p>
         <Link to={`/venues/${venueId}/submissions`}>Submissions</Link> &middot;{" "}
-        <a href={`/api/venues/${venueId}/submissions/export`}>Download submissions (CSV)</a>
+        <a href={apiUrl(`/api/venues/${venueId}/submissions/export`)}>Download submissions (CSV)</a>
       </p>
       <ul className="stats">
         <li>

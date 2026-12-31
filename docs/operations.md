@@ -14,18 +14,19 @@ application, which serves both the pages and the API. A single server runs it wi
 | `app` | OpenReferee, built from the repository's `Dockerfile`, running as a non-root user |
 | `postgres` | The database (PostgreSQL 18), on a named volume |
 | `clamav` | Virus scanning of uploads |
-| `caddy` | HTTPS reverse proxy; obtains and renews the certificate automatically |
+| `caddy` | HTTPS reverse proxy; obtains and renews the certificate automatically. Optional: started only with `--profile caddy` |
 
 Uploaded PDFs go to an S3-compatible object store you provide (AWS S3, Cloudflare R2, Backblaze
 B2, or a self-hosted SeaweedFS), and mail goes to an SMTP server you provide.
 
-1. Point a DNS name at the server and open ports 80 and 443.
+1. Point a DNS name at the server and open ports 80 and 443. (If the server already runs a web
+   server, see [Behind an existing web server](#behind-an-existing-web-server) instead.)
 2. Copy `deploy/.env.example` to `deploy/.env` and fill it in. It holds secrets; git ignores it.
 3. Create the bucket, with versioning turned on if the provider supports it.
 4. Start everything:
 
    ```bash
-   docker compose -f deploy/docker-compose.prod.yml --env-file deploy/.env up -d --build
+   docker compose -f deploy/docker-compose.prod.yml --env-file deploy/.env --profile caddy up -d --build
    ```
 
 5. Sign in as the administrator from `.env`, change the password, then remove
@@ -41,6 +42,35 @@ The `prod` profile, which the image uses by default:
   throttling and the audit log) are the real ones;
 - turns off the OpenAPI document and Swagger UI;
 - shuts down gracefully, finishing requests in progress.
+
+### Behind an existing web server
+
+When the server already serves other sites on ports 80 and 443, leave Caddy out and let that web
+server pass OpenReferee's requests on. The app listens on `127.0.0.1:OPENREFEREE_APP_PORT`
+(default 8080), reachable only from the server itself. Start it without the `caddy` profile:
+
+```bash
+docker compose -f deploy/docker-compose.prod.yml --env-file deploy/.env up -d --build
+```
+
+The web server must send `X-Forwarded-Proto: https` and keep the original `Host` header, and must
+accept request bodies of at least 51 MB.
+
+### Serving under a path
+
+OpenReferee can live under a path of an existing site, such as
+`https://crosstalk.nps.edu/openreferee/`, instead of having its own host name. Set
+`OPENREFEREE_BASE_PATH=/openreferee` in `deploy/.env`. The path is built into the frontend, so
+changing it later means rebuilding the image (`--build` does this). Links in emails pick it up
+automatically.
+
+[deploy/apache-openreferee.conf](../deploy/apache-openreferee.conf) holds the lines to add inside
+the Apache site's `<VirtualHost *:443>` block. Apache passes the path through unchanged; the app's
+cookies are scoped to it, so they never mix with the other site's. After adding the lines:
+
+```bash
+sudo apachectl configtest && sudo apachectl graceful
+```
 
 Sign-in sessions are stored in PostgreSQL (Spring Session), so restarting or upgrading the app does
 not sign anyone out, and several app instances can share one database.
