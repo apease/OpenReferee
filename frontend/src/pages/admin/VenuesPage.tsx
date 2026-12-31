@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Link } from "react-router";
 import { api, errorMessage, type Schemas } from "../../api/client";
 import { ErrorMessage } from "../../components/ErrorMessage";
+import { VenueName } from "../../components/VenueImage";
 
 type Kind = Schemas["CreateVenueRequest"]["kind"];
 
@@ -50,7 +51,9 @@ export function VenuesPage() {
         <tbody>
           {venues.map((v) => (
             <tr key={v.id}>
-              <td>{v.name}</td>
+              <td>
+                <VenueName id={v.id} name={v.name} hasImage={v.hasImage} />
+              </td>
               <td>
                 <code>{v.slug}</code>
               </td>

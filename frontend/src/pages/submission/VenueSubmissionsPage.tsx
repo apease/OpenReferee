@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
 import { api, errorMessage, type Schemas } from "../../api/client";
+import { VenueHeading } from "../../components/VenueImage";
 import { ErrorMessage } from "../../components/ErrorMessage";
 import { STATUS_LABELS } from "../../labels";
 import { BulkAssignPanel, PendingDecisionsPanel } from "../../components/ConferenceTools";
@@ -37,7 +38,7 @@ export function VenueSubmissionsPage() {
 
   return (
     <section>
-      <h1>{venue ? venue.name : "Venue"}: submissions</h1>
+      <VenueHeading venue={venue}>{venue ? venue.name : "Venue"}: submissions</VenueHeading>
       <p>
         <Link to={`/venues/${venueId}/settings`}>Venue settings</Link> &middot;{" "}
         <Link to={`/venues/${venueId}/report`}>Report</Link> &middot;{" "}

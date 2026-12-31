@@ -8,6 +8,7 @@ import { ReviewPanel } from "../../components/ReviewPanel";
 import { useAuth } from "../../auth";
 import { ErrorMessage } from "../../components/ErrorMessage";
 import { SubmissionForm } from "../../components/SubmissionForm";
+import { VenueName } from "../../components/VenueImage";
 import { ANONYMITY_LABELS, STATUS_LABELS, formatBytes, formatDate } from "../../labels";
 
 type Submission = Schemas["SubmissionDto"];
@@ -56,7 +57,7 @@ export function SubmissionPage() {
   return (
     <section className="medium">
       <p className="hint">
-        {s.venue.name}
+        <VenueName id={s.venue.id} name={s.venue.name} hasImage={s.venue.hasImage} />
         {s.track && <> &middot; {s.track.name} track</>} &middot; {ANONYMITY_LABELS[s.venue.anonymity]} review &middot;
         submission {s.id}
       </p>

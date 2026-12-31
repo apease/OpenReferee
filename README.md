@@ -118,6 +118,17 @@ cd frontend && npm run gen:api && npm run build
   administrator acting without the venue role a task needs is let through and logged as an
   override.
 
+## Venue images
+
+- Editors and administrators can give a venue an image, such as its logo, from the venue's
+  settings page. It appears beside the venue's name in page headings, on the "Submit a paper"
+  cards, and in venue lists.
+- Uploads may be PNG, JPEG or GIF, up to 5 MB. The server decodes the image and stores it again as
+  a PNG no larger than 600 pixels on its longest side, which drops metadata and anything else
+  hidden in the file. SVG is not accepted, since it can carry scripts.
+- Pages scale the image down to fit each place it appears while keeping its shape, so any aspect
+  ratio works; wide logos on a plain or transparent background look best.
+
 ## Submissions
 
 - A paper is drafted, given its PDF, then submitted. Submitting fixes that version for good: the

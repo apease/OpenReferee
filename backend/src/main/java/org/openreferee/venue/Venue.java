@@ -47,6 +47,8 @@ public class Venue {
 
     private Instant createdAt;
 
+    private String imageKey;
+
     private static final String DEFAULT_CRITERIA = JsonColumn.write(List.of(
             new ReviewCriterion("originality", "Originality", "How new are the ideas and results?", 1, 5),
             new ReviewCriterion("soundness", "Technical soundness",
@@ -141,5 +143,14 @@ public class Venue {
 
     public Instant getCreatedAt() {
         return createdAt;
+    }
+
+    /** The storage key of the venue's image, or null if it has none. */
+    public String getImageKey() {
+        return imageKey;
+    }
+
+    public void setImageKey(String imageKey) {
+        this.imageKey = imageKey;
     }
 }

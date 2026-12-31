@@ -23,7 +23,8 @@ public final class AuthDtos {
 
     public record CsrfTokenDto(String headerName, String token) {}
 
-    public record VenueRoleDto(long venueId, String venueSlug, String venueName, VenueKind venueKind, VenueRole role) {}
+    public record VenueRoleDto(
+            long venueId, String venueSlug, String venueName, VenueKind venueKind, boolean venueHasImage, VenueRole role) {}
 
     /** The signed-in user and every venue role they hold. */
     public record MeDto(long id, String email, String displayName, boolean systemAdmin, List<VenueRoleDto> roles) {}

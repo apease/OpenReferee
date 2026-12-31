@@ -3,6 +3,8 @@ import { Link, useParams } from "react-router";
 import { api, errorMessage, type Schemas } from "../api/client";
 import { ErrorMessage } from "../components/ErrorMessage";
 import { TracksEditor } from "../components/TracksEditor";
+import { VenueHeading } from "../components/VenueImage";
+import { VenueImageEditor } from "../components/VenueImageEditor";
 import { ANONYMITY_LABELS } from "../labels";
 
 type Anonymity = Schemas["VenueDto"]["anonymity"];
@@ -13,6 +15,7 @@ export function VenueSettingsPage() {
   const [venue, setVenue] = useState<Schemas["VenueDto"] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
+  const [imageVersion, setImageVersion] = useState(0);
 
   useEffect(() => {
     void api.GET("/api/venues/{venueId}", { params: { path: { venueId } } }).then(({ data }) => setVenue(data ?? null));
@@ -47,7 +50,9 @@ export function VenueSettingsPage() {
 
   return (
     <section className="medium">
-      <h1>{venue.name}: settings</h1>
+      <VenueHeading venue={venue} version={imageVersion}>
+        {venue.name}: settings
+      </VenueHeading>
       <p>
         <Link to={`/venues/${venueId}/submissions`}>Submissions</Link> &middot;{" "}
         <Link to={`/venues/${venueId}/people`}>People</Link>
@@ -103,6 +108,14 @@ export function VenueSettingsPage() {
         {saved && <p role="status">Saved.</p>}
         <button type="submit">Save settings</button>
       </form>
+      <VenueImageEditor
+        venue={venue}
+        version={imageVersion}
+        onChange={(updated) => {
+          setVenue({ ...venue, hasImage: updated.hasImage });
+          setImageVersion(Date.now());
+        }}
+      />
       {venue.kind === "CONFERENCE" && <TracksEditor venueId={venueId} />}
     </section>
   );

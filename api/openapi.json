@@ -476,6 +476,100 @@
         }
       }
     },
+    "/api/venues/{venueId}/image" : {
+      "get" : {
+        "tags" : [ "venue-controller" ],
+        "operationId" : "getVenueImage",
+        "parameters" : [ {
+          "name" : "venueId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "image/png" : {
+                "schema" : {
+                  "type" : "string",
+                  "format" : "binary"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "venue-controller" ],
+        "operationId" : "setVenueImage",
+        "parameters" : [ {
+          "name" : "venueId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "multipart/form-data" : {
+              "schema" : {
+                "type" : "object",
+                "properties" : {
+                  "file" : {
+                    "type" : "string",
+                    "format" : "binary"
+                  }
+                },
+                "required" : [ "file" ]
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/VenueDto"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete" : {
+        "tags" : [ "venue-controller" ],
+        "operationId" : "removeVenueImage",
+        "parameters" : [ {
+          "name" : "venueId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/VenueDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/venues/{venueId}/decisions/release" : {
       "post" : {
         "tags" : [ "decision-controller" ],
@@ -2165,12 +2259,15 @@
               "$ref" : "#/components/schemas/ReviewCriterion"
             }
           },
+          "hasImage" : {
+            "type" : "boolean"
+          },
           "createdAt" : {
             "type" : "string",
             "format" : "date-time"
           }
         },
-        "required" : [ "anonymity", "createdAt", "description", "holdDecisions", "id", "kind", "name", "reviewCriteria", "reviewDays", "slug", "submissionsOpen" ]
+        "required" : [ "anonymity", "createdAt", "description", "hasImage", "holdDecisions", "id", "kind", "name", "reviewCriteria", "reviewDays", "slug", "submissionsOpen" ]
       },
       "DecisionRequest" : {
         "type" : "object",
@@ -2927,12 +3024,15 @@
             "type" : "string",
             "enum" : [ "JOURNAL", "CONFERENCE" ]
           },
+          "venueHasImage" : {
+            "type" : "boolean"
+          },
           "role" : {
             "type" : "string",
             "enum" : [ "EDITOR", "REVIEWER", "SUBMITTER" ]
           }
         },
-        "required" : [ "role", "venueId", "venueKind", "venueName", "venueSlug" ]
+        "required" : [ "role", "venueHasImage", "venueId", "venueKind", "venueName", "venueSlug" ]
       },
       "DeclineRequest" : {
         "type" : "object",

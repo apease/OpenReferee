@@ -490,3 +490,51 @@ ul.venue-roles {
   padding: 0;
   margin: 0;
 }
+
+/* Venue images keep their shape and shrink to fit the room each place gives them. */
+.venue-image {
+  display: block;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  flex: none;
+}
+
+.venue-image-large {
+  max-height: 5rem;
+  max-width: min(18rem, 100%);
+}
+
+.venue-image-medium {
+  max-height: 4rem;
+  max-width: 100%;
+  margin-bottom: 0.5rem;
+}
+
+.venue-image-small {
+  display: inline-block;
+  vertical-align: middle;
+  max-height: 1.75rem;
+  max-width: 5rem;
+  margin-right: 0.5rem;
+}
+
+.venue-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  margin-bottom: 0.5rem;
+}
+
+.venue-heading h1 {
+  margin: 0;
+}
+
+.venue-image-preview {
+  padding: 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  display: inline-block;
+  background: #fff;
+}

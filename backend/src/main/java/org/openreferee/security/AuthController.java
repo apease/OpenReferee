@@ -155,7 +155,8 @@ public class AuthController {
         var venueRoles = assignments.stream()
                 .map(a -> {
                     Venue v = byId.get(a.getVenueId());
-                    return new VenueRoleDto(v.getId(), v.getSlug(), v.getName(), v.getKind(), a.getRole());
+                    return new VenueRoleDto(
+                            v.getId(), v.getSlug(), v.getName(), v.getKind(), v.getImageKey() != null, a.getRole());
                 })
                 .sorted(Comparator.comparing(VenueRoleDto::venueName).thenComparing(VenueRoleDto::role))
                 .toList();

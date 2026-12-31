@@ -3,6 +3,7 @@ import { useNavigate, useParams } from "react-router";
 import { api, errorMessage, type Schemas } from "../../api/client";
 import { BlindNotice } from "../../components/BlindNotice";
 import { SubmissionForm } from "../../components/SubmissionForm";
+import { VenueHeading } from "../../components/VenueImage";
 
 export function NewSubmissionPage() {
   const venueId = Number(useParams().venueId);
@@ -20,7 +21,7 @@ export function NewSubmissionPage() {
 
   return (
     <section className="medium">
-      <h1>New submission{venue && ` to ${venue.name}`}</h1>
+      <VenueHeading venue={venue}>New submission{venue && ` to ${venue.name}`}</VenueHeading>
       {venue && <BlindNotice anonymity={venue.anonymity} />}
       <p>Save a draft first; you can upload the PDF and submit on the next page.</p>
       <SubmissionForm

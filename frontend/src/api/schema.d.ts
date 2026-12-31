@@ -132,6 +132,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/venues/{venueId}/image": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getVenueImage"];
+        put?: never;
+        post: operations["setVenueImage"];
+        delete: operations["removeVenueImage"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/venues/{venueId}/decisions/release": {
         parameters: {
             query?: never;
@@ -900,6 +916,7 @@ export interface components {
             reviewDays: number;
             holdDecisions: boolean;
             reviewCriteria: components["schemas"]["ReviewCriterion"][];
+            hasImage: boolean;
             /** Format: date-time */
             createdAt: string;
         };
@@ -1174,6 +1191,7 @@ export interface components {
             venueName: string;
             /** @enum {string} */
             venueKind: "JOURNAL" | "CONFERENCE";
+            venueHasImage: boolean;
             /** @enum {string} */
             role: "EDITOR" | "REVIEWER" | "SUBMITTER";
         };
@@ -1776,6 +1794,79 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["RoleAssignmentDto"];
+                };
+            };
+        };
+    };
+    getVenueImage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                venueId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/png": string;
+                };
+            };
+        };
+    };
+    setVenueImage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                venueId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["VenueDto"];
+                };
+            };
+        };
+    };
+    removeVenueImage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                venueId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["VenueDto"];
                 };
             };
         };

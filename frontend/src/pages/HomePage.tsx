@@ -1,14 +1,15 @@
 import { Link } from "react-router";
 import { useAuth } from "../auth";
+import { VenueName } from "../components/VenueImage";
 import { ROLE_LABELS } from "../labels";
 
 export function HomePage() {
   const { me } = useAuth();
   if (!me) return null;
 
-  const venues = new Map<number, { name: string; kind: string; roles: (keyof typeof ROLE_LABELS)[] }>();
+  const venues = new Map<number, { name: string; kind: string; hasImage: boolean; roles: (keyof typeof ROLE_LABELS)[] }>();
   for (const r of me.roles) {
-    const v = venues.get(r.venueId) ?? { name: r.venueName, kind: r.venueKind, roles: [] };
+    const v = venues.get(r.venueId) ?? { name: r.venueName, kind: r.venueKind, hasImage: r.venueHasImage, roles: [] };
     v.roles.push(r.role);
     venues.set(r.venueId, v);
   }
@@ -36,7 +37,9 @@ export function HomePage() {
           <tbody>
             {[...venues.entries()].map(([id, v]) => (
               <tr key={id}>
-                <td>{v.name}</td>
+                <td>
+                  <VenueName id={id} name={v.name} hasImage={v.hasImage} />
+                </td>
                 <td>{v.kind === "JOURNAL" ? "Journal" : "Conference"}</td>
                 <td>{v.roles.map((r) => ROLE_LABELS[r]).join(", ")}</td>
                 <td>

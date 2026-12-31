@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { useParams } from "react-router";
 import { api, errorMessage, type Schemas } from "../api/client";
 import { useAuth } from "../auth";
+import { VenueHeading } from "../components/VenueImage";
 import { ErrorMessage } from "../components/ErrorMessage";
 
 type Role = Schemas["GrantRoleRequest"]["role"];
@@ -56,7 +57,7 @@ export function VenuePeoplePage() {
 
   return (
     <section>
-      <h1>{venue ? venue.name : "Venue"}: people</h1>
+      <VenueHeading venue={venue}>{venue ? venue.name : "Venue"}: people</VenueHeading>
       <table>
         <thead>
           <tr>

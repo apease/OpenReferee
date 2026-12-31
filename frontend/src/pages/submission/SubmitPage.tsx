@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { api, type Schemas } from "../../api/client";
+import { VenueImage } from "../../components/VenueImage";
 import { ANONYMITY_LABELS, kindLabel } from "../../labels";
 
 /** Venues currently accepting submissions. */
@@ -21,6 +22,7 @@ export function SubmitPage() {
         <ul className="cards">
           {venues.map((v) => (
             <li key={v.id}>
+              <VenueImage venueId={v.id} hasImage={v.hasImage} size="medium" />
               <h2>{v.name}</h2>
               <p className="hint">
                 {kindLabel(v.kind)} &middot; {ANONYMITY_LABELS[v.anonymity]} review
