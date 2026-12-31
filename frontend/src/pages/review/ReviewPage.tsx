@@ -95,7 +95,7 @@ export function ReviewPage() {
       {a.status === "SUBMITTED" && a.review && (
         <>
           <h2>Your review</h2>
-          <ReviewView review={a.review} criteria={a.criteria} />
+          <ReviewView review={a.review} criteria={a.criteria} headingLevel={3} />
         </>
       )}
     </section>

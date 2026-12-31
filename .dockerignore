@@ -1,0 +1,7 @@
+.git
+**/node_modules
+**/target
+**/dist
+backend/src/main/resources/static
+*.md
+!README.md

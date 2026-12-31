@@ -29,7 +29,9 @@ export function HomePage() {
               <th scope="col">Venue</th>
               <th scope="col">Type</th>
               <th scope="col">Your roles</th>
-              <th scope="col"></th>
+              <th scope="col">
+                <span className="visually-hidden">Actions</span>
+              </th>
             </tr>
           </thead>
           <tbody>

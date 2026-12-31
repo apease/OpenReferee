@@ -5,9 +5,11 @@ A free, web-based application for managing paper submission, peer review and acc
 **Status:** phases 1 to 4 of [PLAN.md](PLAN.md), the first usable release, are built: foundation
 (project setup, database, login, roles and audit log), submission (venue settings, paper form,
 PDF uploads with virus scanning, and versions), review (invitations, conflicts of interest, review
-forms and deadlines) and decisions (revision rounds, decision letters and notifications). Phase 5,
-conference tools (tracks, bulk assignment and batch release), is built too. Phase 6 (launch
-readiness) remains.
+forms and deadlines) and decisions (revision rounds, decision letters and notifications). Phases 5
+(conference tools: tracks, bulk assignment and batch release) and 6 (launch readiness: admin
+reports, accessibility, security testing, backups and deployment) are built too. See
+[docs/operations.md](docs/operations.md) for deploying, backing up, monitoring and the security and
+accessibility review results.
 
 ## Layout
 
@@ -18,6 +20,11 @@ readiness) remains.
 | `api/openapi.json` | The API spec, written by `OpenApiSpecTest`; the frontend's client is generated from it |
 | `frontend/` | React and TypeScript client (Vite) |
 | `docker-compose.yml` | PostgreSQL, S3-compatible storage (SeaweedFS), ClamAV and Mailpit for local development |
+| `Dockerfile` | The production image: frontend and backend in one Spring Boot application |
+| `deploy/` | Production Compose file, Caddy configuration and an example `.env` |
+| `scripts/` | Database backup and restore |
+| `docs/operations.md` | Deployment, backups, monitoring, security and accessibility |
+| `.github/` | CI (tests, build, spec checks, image build) and Dependabot |
 
 ## Running locally
 

@@ -14,7 +14,8 @@ public record OpenRefereeProperties(
         Storage storage,
         Uploads uploads,
         VirusScan virusScan,
-        Mail mail) {
+        Mail mail,
+        Security security) {
 
     /** The administrator account created on first start when no administrator exists. */
     public record Bootstrap(String adminEmail, String adminPassword, String adminName) {}
@@ -39,6 +40,15 @@ public record OpenRefereeProperties(
             @DefaultValue("OpenReferee <no-reply@openreferee.local>") String from,
             @DefaultValue("10") int maxAttempts,
             @DefaultValue("20") int batchSize) {}
+
+    /**
+     * Throttling of password guessing: sign-in is refused for an email or a client address once it
+     * has this many failures within the window.
+     */
+    public record Security(
+            @DefaultValue("5") int maxFailedLoginsPerEmail,
+            @DefaultValue("50") int maxFailedLoginsPerAddress,
+            @DefaultValue("15m") Duration failedLoginWindow) {}
 
     /** A clamd daemon that scans every upload. Disabling it is meant for development only. */
     public record VirusScan(

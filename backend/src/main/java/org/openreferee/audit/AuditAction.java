@@ -40,6 +40,7 @@ public enum AuditAction {
     TRACK_UPDATED,
     TRACK_DELETED,
     BULK_ASSIGNMENT,
+    MAIL_RETRIED,
     /** An administrator used powers beyond their own venue roles. */
     ADMIN_OVERRIDE
 }

@@ -1,0 +1,21 @@
+# Production settings. Activate with SPRING_PROFILES_ACTIVE=prod behind an HTTPS reverse proxy.
+server:
+  forward-headers-strategy: native
+  servlet:
+    session:
+      cookie:
+        secure: true
+  shutdown: graceful
+
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false
+
+openreferee:
+  registration-open: ${OPENREFEREE_REGISTRATION_OPEN:true}
+
+logging:
+  level:
+    root: INFO

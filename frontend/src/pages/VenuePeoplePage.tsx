@@ -63,7 +63,9 @@ export function VenuePeoplePage() {
             <th scope="col">Name</th>
             <th scope="col">Email</th>
             <th scope="col">Role</th>
-            <th scope="col"></th>
+            <th scope="col">
+                <span className="visually-hidden">Actions</span>
+              </th>
           </tr>
         </thead>
         <tbody>

@@ -72,6 +72,13 @@ public class Notification {
         }
     }
 
+    /** Puts a message that gave up back in the queue for immediate sending. */
+    public void retry(Instant when) {
+        this.failedAt = null;
+        this.attempts = 0;
+        this.nextAttemptAt = when;
+    }
+
     public void markRead(Instant when) {
         if (readAt == null) {
             readAt = when;

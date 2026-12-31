@@ -40,6 +40,7 @@ export function VenueSubmissionsPage() {
       <h1>{venue ? venue.name : "Venue"}: submissions</h1>
       <p>
         <Link to={`/venues/${venueId}/settings`}>Venue settings</Link> &middot;{" "}
+        <Link to={`/venues/${venueId}/report`}>Report</Link> &middot;{" "}
         <Link to={`/venues/${venueId}/people`}>People</Link>
       </p>
       <div className="inline">

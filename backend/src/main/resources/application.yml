@@ -12,6 +12,10 @@ spring:
   mvc:
     problemdetails:
       enabled: true
+  session:
+    jdbc:
+      initialize-schema: never
+      cleanup-cron: "0 */10 * * * *"
   mail:
     host: ${MAIL_HOST:localhost}
     port: ${MAIL_PORT:1025}
@@ -22,6 +26,18 @@ spring:
       max-file-size: 50MB
       max-request-size: 51MB
 
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+  health:
+    mail:
+      enabled: false
+
 server:
   servlet:
     session:
@@ -29,6 +45,7 @@ server:
       cookie:
         http-only: true
         same-site: lax
+        name: OPENREFEREE_SESSION
 
 openreferee:
   registration-open: true
@@ -37,6 +54,10 @@ openreferee:
     from: ${MAIL_FROM:OpenReferee <no-reply@openreferee.local>}
   jobs:
     enabled: true
+  security:
+    max-failed-logins-per-email: 5
+    max-failed-logins-per-address: 50
+    failed-login-window: 15m
   bootstrap:
     admin-email: ${OPENREFEREE_ADMIN_EMAIL:}
     admin-password: ${OPENREFEREE_ADMIN_PASSWORD:}

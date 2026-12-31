@@ -90,7 +90,9 @@ export function ReviewPanel({
                     <th scope="col">Status</th>
                     <th scope="col">Due</th>
                     <th scope="col">Recommendation</th>
-                    <th scope="col"></th>
+                    <th scope="col">
+                <span className="visually-hidden">Actions</span>
+              </th>
                   </tr>
                 </thead>
                 <tbody>

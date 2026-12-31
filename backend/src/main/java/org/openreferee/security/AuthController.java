@@ -56,6 +56,7 @@ public class AuthController {
     private final AuditService audit;
     private final OpenRefereeProperties properties;
     private final CsrfTokenRepository csrfTokens;
+    private final LoginThrottle throttle;
 
     public AuthController(
             AuthenticationManager authenticationManager,
@@ -66,7 +67,8 @@ public class AuthController {
             AccessService access,
             AuditService audit,
             OpenRefereeProperties properties,
-            CsrfTokenRepository csrfTokens) {
+            CsrfTokenRepository csrfTokens,
+            LoginThrottle throttle) {
         this.authenticationManager = authenticationManager;
         this.contextRepository = contextRepository;
         this.userService = userService;
@@ -76,6 +78,7 @@ public class AuthController {
         this.audit = audit;
         this.properties = properties;
         this.csrfTokens = csrfTokens;
+        this.throttle = throttle;
     }
 
     /**
@@ -100,6 +103,7 @@ public class AuthController {
     @PostMapping("/login")
     public MeDto login(
             @Valid @RequestBody LoginRequest req, HttpServletRequest request, HttpServletResponse response) {
+        throttle.check(AppUser.normalizeEmail(req.email()), request.getRemoteAddr());
         Authentication auth;
         try {
             auth = authenticationManager.authenticate(

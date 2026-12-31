@@ -468,6 +468,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/mail/{notificationId}/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["retryFailedMail"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/venues/{venueId}": {
         parameters: {
             query?: never;
@@ -514,6 +530,38 @@ export interface paths {
         options?: never;
         head?: never;
         patch: operations["updateUser"];
+        trace?: never;
+    };
+    "/api/venues/{venueId}/submissions/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["exportVenueSubmissions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/venues/{venueId}/report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getVenueReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/venues/{venueId}/decisions/pending": {
@@ -668,6 +716,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["listMyAssignments"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getSystemReport"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1158,6 +1222,50 @@ export interface components {
             /** Format: date-time */
             submittedAt: string | null;
         };
+        NamedCountDto: {
+            name: string;
+            /** Format: int64 */
+            count: number;
+        };
+        ReviewerLoadRowDto: {
+            name: string;
+            email: string;
+            /** Format: int64 */
+            open: number;
+            /** Format: int64 */
+            completed: number;
+        };
+        VenueReportDto: {
+            /** Format: int64 */
+            venueId: number;
+            venueName: string;
+            submissionsByStatus: {
+                [key: string]: number;
+            };
+            submissionsByTrack: components["schemas"]["NamedCountDto"][];
+            releasedDecisions: {
+                [key: string]: number;
+            };
+            /** Format: double */
+            acceptanceRate: number | null;
+            /** Format: double */
+            medianDaysToFirstDecision: number | null;
+            /** Format: int64 */
+            invitations: number;
+            /** Format: int64 */
+            invitationsAccepted: number;
+            /** Format: int64 */
+            invitationsDeclined: number;
+            /** Format: int64 */
+            reviewsSubmitted: number;
+            /** Format: double */
+            medianDaysToReview: number | null;
+            /** Format: int64 */
+            overdueReviews: number;
+            /** Format: int64 */
+            decisionsAwaitingRelease: number;
+            reviewerLoad: components["schemas"]["ReviewerLoadRowDto"][];
+        };
         PendingDecisionDto: {
             /** Format: int64 */
             decisionId: number;
@@ -1227,6 +1335,47 @@ export interface components {
             /** Format: int64 */
             total: number;
         };
+        FailedMailDto: {
+            /** Format: int64 */
+            id: number;
+            toEmail: string;
+            subject: string;
+            /** Format: int32 */
+            attempts: number;
+            lastError: string | null;
+            /** Format: date-time */
+            failedAt: string;
+        };
+        MailQueueDto: {
+            /** Format: int64 */
+            pending: number;
+            /** Format: int64 */
+            failed: number;
+            /** Format: int64 */
+            sentLast24Hours: number;
+            failedItems: components["schemas"]["FailedMailDto"][];
+        };
+        SystemReportDto: {
+            /** Format: int64 */
+            users: number;
+            /** Format: int64 */
+            enabledUsers: number;
+            venues: components["schemas"]["VenueSummaryDto"][];
+            mail: components["schemas"]["MailQueueDto"];
+        };
+        VenueSummaryDto: {
+            /** Format: int64 */
+            id: number;
+            name: string;
+            /** @enum {string} */
+            kind: "JOURNAL" | "CONFERENCE";
+            /** Format: int64 */
+            submissions: number;
+            /** Format: int64 */
+            underReview: number;
+            /** Format: int64 */
+            awaitingRelease: number;
+        };
         AuditEventDto: {
             /** Format: int64 */
             id: number;
@@ -1236,7 +1385,7 @@ export interface components {
             actorId: number | null;
             actorEmail: string | null;
             /** @enum {string} */
-            action: "BOOTSTRAP_ADMIN" | "LOGIN" | "LOGIN_FAILED" | "LOGOUT" | "USER_REGISTERED" | "USER_CREATED" | "USER_UPDATED" | "PASSWORD_CHANGED" | "VENUE_CREATED" | "VENUE_UPDATED" | "ROLE_GRANTED" | "ROLE_REVOKED" | "SUBMISSION_CREATED" | "SUBMISSION_UPDATED" | "SUBMISSION_DELETED" | "SUBMISSION_SUBMITTED" | "SUBMISSION_STATUS_CHANGED" | "FILE_UPLOADED" | "FILE_REJECTED" | "FILE_DOWNLOADED" | "CONFLICT_DECLARED" | "CONFLICT_REMOVED" | "REVIEW_ROUND_STARTED" | "REVIEWER_INVITED" | "INVITATION_ACCEPTED" | "INVITATION_DECLINED" | "INVITATION_CANCELLED" | "REVIEW_DEADLINE_CHANGED" | "REVIEW_SUBMITTED" | "REVIEW_ROUND_CLOSED" | "DECISION_RECORDED" | "DECISION_UPDATED" | "DECISIONS_RELEASED" | "TRACK_CREATED" | "TRACK_UPDATED" | "TRACK_DELETED" | "BULK_ASSIGNMENT" | "ADMIN_OVERRIDE";
+            action: "BOOTSTRAP_ADMIN" | "LOGIN" | "LOGIN_FAILED" | "LOGOUT" | "USER_REGISTERED" | "USER_CREATED" | "USER_UPDATED" | "PASSWORD_CHANGED" | "VENUE_CREATED" | "VENUE_UPDATED" | "ROLE_GRANTED" | "ROLE_REVOKED" | "SUBMISSION_CREATED" | "SUBMISSION_UPDATED" | "SUBMISSION_DELETED" | "SUBMISSION_SUBMITTED" | "SUBMISSION_STATUS_CHANGED" | "FILE_UPLOADED" | "FILE_REJECTED" | "FILE_DOWNLOADED" | "CONFLICT_DECLARED" | "CONFLICT_REMOVED" | "REVIEW_ROUND_STARTED" | "REVIEWER_INVITED" | "INVITATION_ACCEPTED" | "INVITATION_DECLINED" | "INVITATION_CANCELLED" | "REVIEW_DEADLINE_CHANGED" | "REVIEW_SUBMITTED" | "REVIEW_ROUND_CLOSED" | "DECISION_RECORDED" | "DECISION_UPDATED" | "DECISIONS_RELEASED" | "TRACK_CREATED" | "TRACK_UPDATED" | "TRACK_DELETED" | "BULK_ASSIGNMENT" | "MAIL_RETRIED" | "ADMIN_OVERRIDE";
             /** Format: int64 */
             venueId: number | null;
             targetType: string | null;
@@ -2202,6 +2351,26 @@ export interface operations {
             };
         };
     };
+    retryFailedMail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                notificationId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     getVenue: {
         parameters: {
             query?: never;
@@ -2298,6 +2467,50 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["UserDto"];
+                };
+            };
+        };
+    };
+    exportVenueSubmissions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                venueId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
+                };
+            };
+        };
+    };
+    getVenueReport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                venueId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["VenueReportDto"];
                 };
             };
         };
@@ -2517,10 +2730,30 @@ export interface operations {
             };
         };
     };
+    getSystemReport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SystemReportDto"];
+                };
+            };
+        };
+    };
     listAuditEvents: {
         parameters: {
             query?: {
-                action?: "BOOTSTRAP_ADMIN" | "LOGIN" | "LOGIN_FAILED" | "LOGOUT" | "USER_REGISTERED" | "USER_CREATED" | "USER_UPDATED" | "PASSWORD_CHANGED" | "VENUE_CREATED" | "VENUE_UPDATED" | "ROLE_GRANTED" | "ROLE_REVOKED" | "SUBMISSION_CREATED" | "SUBMISSION_UPDATED" | "SUBMISSION_DELETED" | "SUBMISSION_SUBMITTED" | "SUBMISSION_STATUS_CHANGED" | "FILE_UPLOADED" | "FILE_REJECTED" | "FILE_DOWNLOADED" | "CONFLICT_DECLARED" | "CONFLICT_REMOVED" | "REVIEW_ROUND_STARTED" | "REVIEWER_INVITED" | "INVITATION_ACCEPTED" | "INVITATION_DECLINED" | "INVITATION_CANCELLED" | "REVIEW_DEADLINE_CHANGED" | "REVIEW_SUBMITTED" | "REVIEW_ROUND_CLOSED" | "DECISION_RECORDED" | "DECISION_UPDATED" | "DECISIONS_RELEASED" | "TRACK_CREATED" | "TRACK_UPDATED" | "TRACK_DELETED" | "BULK_ASSIGNMENT" | "ADMIN_OVERRIDE";
+                action?: "BOOTSTRAP_ADMIN" | "LOGIN" | "LOGIN_FAILED" | "LOGOUT" | "USER_REGISTERED" | "USER_CREATED" | "USER_UPDATED" | "PASSWORD_CHANGED" | "VENUE_CREATED" | "VENUE_UPDATED" | "ROLE_GRANTED" | "ROLE_REVOKED" | "SUBMISSION_CREATED" | "SUBMISSION_UPDATED" | "SUBMISSION_DELETED" | "SUBMISSION_SUBMITTED" | "SUBMISSION_STATUS_CHANGED" | "FILE_UPLOADED" | "FILE_REJECTED" | "FILE_DOWNLOADED" | "CONFLICT_DECLARED" | "CONFLICT_REMOVED" | "REVIEW_ROUND_STARTED" | "REVIEWER_INVITED" | "INVITATION_ACCEPTED" | "INVITATION_DECLINED" | "INVITATION_CANCELLED" | "REVIEW_DEADLINE_CHANGED" | "REVIEW_SUBMITTED" | "REVIEW_ROUND_CLOSED" | "DECISION_RECORDED" | "DECISION_UPDATED" | "DECISIONS_RELEASED" | "TRACK_CREATED" | "TRACK_UPDATED" | "TRACK_DELETED" | "BULK_ASSIGNMENT" | "MAIL_RETRIED" | "ADMIN_OVERRIDE";
                 actorId?: number;
                 venueId?: number;
                 adminOverride?: boolean;

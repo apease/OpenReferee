@@ -1201,6 +1201,26 @@
         }
       }
     },
+    "/api/admin/mail/{notificationId}/retry" : {
+      "post" : {
+        "tags" : [ "report-controller" ],
+        "operationId" : "retryFailedMail",
+        "parameters" : [ {
+          "name" : "notificationId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      }
+    },
     "/api/venues/{venueId}" : {
       "get" : {
         "tags" : [ "venue-controller" ],
@@ -1330,6 +1350,61 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/UserDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/venues/{venueId}/submissions/export" : {
+      "get" : {
+        "tags" : [ "report-controller" ],
+        "operationId" : "exportVenueSubmissions",
+        "parameters" : [ {
+          "name" : "venueId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "text/csv" : {
+                "schema" : {
+                  "type" : "string",
+                  "format" : "byte"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/venues/{venueId}/report" : {
+      "get" : {
+        "tags" : [ "report-controller" ],
+        "operationId" : "getVenueReport",
+        "parameters" : [ {
+          "name" : "venueId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/VenueReportDto"
                 }
               }
             }
@@ -1598,6 +1673,24 @@
         }
       }
     },
+    "/api/admin/report" : {
+      "get" : {
+        "tags" : [ "report-controller" ],
+        "operationId" : "getSystemReport",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SystemReportDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/admin/audit" : {
       "get" : {
         "tags" : [ "audit-controller" ],
@@ -1608,7 +1701,7 @@
           "required" : false,
           "schema" : {
             "type" : "string",
-            "enum" : [ "BOOTSTRAP_ADMIN", "LOGIN", "LOGIN_FAILED", "LOGOUT", "USER_REGISTERED", "USER_CREATED", "USER_UPDATED", "PASSWORD_CHANGED", "VENUE_CREATED", "VENUE_UPDATED", "ROLE_GRANTED", "ROLE_REVOKED", "SUBMISSION_CREATED", "SUBMISSION_UPDATED", "SUBMISSION_DELETED", "SUBMISSION_SUBMITTED", "SUBMISSION_STATUS_CHANGED", "FILE_UPLOADED", "FILE_REJECTED", "FILE_DOWNLOADED", "CONFLICT_DECLARED", "CONFLICT_REMOVED", "REVIEW_ROUND_STARTED", "REVIEWER_INVITED", "INVITATION_ACCEPTED", "INVITATION_DECLINED", "INVITATION_CANCELLED", "REVIEW_DEADLINE_CHANGED", "REVIEW_SUBMITTED", "REVIEW_ROUND_CLOSED", "DECISION_RECORDED", "DECISION_UPDATED", "DECISIONS_RELEASED", "TRACK_CREATED", "TRACK_UPDATED", "TRACK_DELETED", "BULK_ASSIGNMENT", "ADMIN_OVERRIDE" ]
+            "enum" : [ "BOOTSTRAP_ADMIN", "LOGIN", "LOGIN_FAILED", "LOGOUT", "USER_REGISTERED", "USER_CREATED", "USER_UPDATED", "PASSWORD_CHANGED", "VENUE_CREATED", "VENUE_UPDATED", "ROLE_GRANTED", "ROLE_REVOKED", "SUBMISSION_CREATED", "SUBMISSION_UPDATED", "SUBMISSION_DELETED", "SUBMISSION_SUBMITTED", "SUBMISSION_STATUS_CHANGED", "FILE_UPLOADED", "FILE_REJECTED", "FILE_DOWNLOADED", "CONFLICT_DECLARED", "CONFLICT_REMOVED", "REVIEW_ROUND_STARTED", "REVIEWER_INVITED", "INVITATION_ACCEPTED", "INVITATION_DECLINED", "INVITATION_CANCELLED", "REVIEW_DEADLINE_CHANGED", "REVIEW_SUBMITTED", "REVIEW_ROUND_CLOSED", "DECISION_RECORDED", "DECISION_UPDATED", "DECISIONS_RELEASED", "TRACK_CREATED", "TRACK_UPDATED", "TRACK_DELETED", "BULK_ASSIGNMENT", "MAIL_RETRIED", "ADMIN_OVERRIDE" ]
           }
         }, {
           "name" : "actorId",
@@ -2975,6 +3068,114 @@
         },
         "required" : [ "authorNames", "createdAt", "currentVersion", "id", "status", "submittedAt", "submitterName", "title", "trackId", "trackName", "venueId", "venueName" ]
       },
+      "NamedCountDto" : {
+        "type" : "object",
+        "properties" : {
+          "name" : {
+            "type" : "string"
+          },
+          "count" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "count", "name" ]
+      },
+      "ReviewerLoadRowDto" : {
+        "type" : "object",
+        "properties" : {
+          "name" : {
+            "type" : "string"
+          },
+          "email" : {
+            "type" : "string"
+          },
+          "open" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "completed" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "completed", "email", "name", "open" ]
+      },
+      "VenueReportDto" : {
+        "type" : "object",
+        "properties" : {
+          "venueId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "venueName" : {
+            "type" : "string"
+          },
+          "submissionsByStatus" : {
+            "type" : "object",
+            "additionalProperties" : {
+              "type" : "integer",
+              "format" : "int64"
+            }
+          },
+          "submissionsByTrack" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/NamedCountDto"
+            }
+          },
+          "releasedDecisions" : {
+            "type" : "object",
+            "additionalProperties" : {
+              "type" : "integer",
+              "format" : "int64"
+            }
+          },
+          "acceptanceRate" : {
+            "type" : [ "number", "null" ],
+            "format" : "double"
+          },
+          "medianDaysToFirstDecision" : {
+            "type" : [ "number", "null" ],
+            "format" : "double"
+          },
+          "invitations" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "invitationsAccepted" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "invitationsDeclined" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "reviewsSubmitted" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "medianDaysToReview" : {
+            "type" : [ "number", "null" ],
+            "format" : "double"
+          },
+          "overdueReviews" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "decisionsAwaitingRelease" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "reviewerLoad" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ReviewerLoadRowDto"
+            }
+          }
+        },
+        "required" : [ "acceptanceRate", "decisionsAwaitingRelease", "invitations", "invitationsAccepted", "invitationsDeclined", "medianDaysToFirstDecision", "medianDaysToReview", "overdueReviews", "releasedDecisions", "reviewerLoad", "reviewsSubmitted", "submissionsByStatus", "submissionsByTrack", "venueId", "venueName" ]
+      },
       "PendingDecisionDto" : {
         "type" : "object",
         "properties" : {
@@ -3157,6 +3358,109 @@
         },
         "required" : [ "items", "page", "size", "total" ]
       },
+      "FailedMailDto" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "toEmail" : {
+            "type" : "string"
+          },
+          "subject" : {
+            "type" : "string"
+          },
+          "attempts" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "lastError" : {
+            "type" : [ "string", "null" ]
+          },
+          "failedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        },
+        "required" : [ "attempts", "failedAt", "id", "lastError", "subject", "toEmail" ]
+      },
+      "MailQueueDto" : {
+        "type" : "object",
+        "properties" : {
+          "pending" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "failed" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "sentLast24Hours" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "failedItems" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/FailedMailDto"
+            }
+          }
+        },
+        "required" : [ "failed", "failedItems", "pending", "sentLast24Hours" ]
+      },
+      "SystemReportDto" : {
+        "type" : "object",
+        "properties" : {
+          "users" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "enabledUsers" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "venues" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/VenueSummaryDto"
+            }
+          },
+          "mail" : {
+            "$ref" : "#/components/schemas/MailQueueDto"
+          }
+        },
+        "required" : [ "enabledUsers", "mail", "users", "venues" ]
+      },
+      "VenueSummaryDto" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "JOURNAL", "CONFERENCE" ]
+          },
+          "submissions" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "underReview" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "awaitingRelease" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "awaitingRelease", "id", "kind", "name", "submissions", "underReview" ]
+      },
       "AuditEventDto" : {
         "type" : "object",
         "properties" : {
@@ -3177,7 +3481,7 @@
           },
           "action" : {
             "type" : "string",
-            "enum" : [ "BOOTSTRAP_ADMIN", "LOGIN", "LOGIN_FAILED", "LOGOUT", "USER_REGISTERED", "USER_CREATED", "USER_UPDATED", "PASSWORD_CHANGED", "VENUE_CREATED", "VENUE_UPDATED", "ROLE_GRANTED", "ROLE_REVOKED", "SUBMISSION_CREATED", "SUBMISSION_UPDATED", "SUBMISSION_DELETED", "SUBMISSION_SUBMITTED", "SUBMISSION_STATUS_CHANGED", "FILE_UPLOADED", "FILE_REJECTED", "FILE_DOWNLOADED", "CONFLICT_DECLARED", "CONFLICT_REMOVED", "REVIEW_ROUND_STARTED", "REVIEWER_INVITED", "INVITATION_ACCEPTED", "INVITATION_DECLINED", "INVITATION_CANCELLED", "REVIEW_DEADLINE_CHANGED", "REVIEW_SUBMITTED", "REVIEW_ROUND_CLOSED", "DECISION_RECORDED", "DECISION_UPDATED", "DECISIONS_RELEASED", "TRACK_CREATED", "TRACK_UPDATED", "TRACK_DELETED", "BULK_ASSIGNMENT", "ADMIN_OVERRIDE" ]
+            "enum" : [ "BOOTSTRAP_ADMIN", "LOGIN", "LOGIN_FAILED", "LOGOUT", "USER_REGISTERED", "USER_CREATED", "USER_UPDATED", "PASSWORD_CHANGED", "VENUE_CREATED", "VENUE_UPDATED", "ROLE_GRANTED", "ROLE_REVOKED", "SUBMISSION_CREATED", "SUBMISSION_UPDATED", "SUBMISSION_DELETED", "SUBMISSION_SUBMITTED", "SUBMISSION_STATUS_CHANGED", "FILE_UPLOADED", "FILE_REJECTED", "FILE_DOWNLOADED", "CONFLICT_DECLARED", "CONFLICT_REMOVED", "REVIEW_ROUND_STARTED", "REVIEWER_INVITED", "INVITATION_ACCEPTED", "INVITATION_DECLINED", "INVITATION_CANCELLED", "REVIEW_DEADLINE_CHANGED", "REVIEW_SUBMITTED", "REVIEW_ROUND_CLOSED", "DECISION_RECORDED", "DECISION_UPDATED", "DECISIONS_RELEASED", "TRACK_CREATED", "TRACK_UPDATED", "TRACK_DELETED", "BULK_ASSIGNMENT", "MAIL_RETRIED", "ADMIN_OVERRIDE" ]
           },
           "venueId" : {
             "type" : [ "integer", "null" ],

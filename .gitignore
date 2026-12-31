@@ -16,3 +16,10 @@ frontend/dist/
 # Local configuration
 .env
 *.local
+
+# Frontend copied into the backend by the Docker build
+backend/src/main/resources/static/
+
+# Backups and deployment secrets
+backups/
+deploy/.env

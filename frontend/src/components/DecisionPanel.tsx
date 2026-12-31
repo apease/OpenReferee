@@ -148,10 +148,10 @@ export function DecisionList({ submissionId, status, refreshKey = 0 }: { submiss
             <p className="prewrap letter">{d.letter}</p>
             {d.reviews.map((r) => (
               <div key={r.label}>
-                <h4>
+                <h3>
                   {r.label}
                   {r.reviewerName && ` (${r.reviewerName})`}
-                </h4>
+                </h3>
                 <p className="prewrap">{r.commentsToAuthor}</p>
               </div>
             ))}

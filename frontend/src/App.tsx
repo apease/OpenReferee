@@ -4,6 +4,8 @@ import { RequireAuth } from "./components/Guards";
 import { Layout } from "./components/Layout";
 import { AccountPage } from "./pages/AccountPage";
 import { AuditPage } from "./pages/admin/AuditPage";
+import { ReportsPage } from "./pages/admin/ReportsPage";
+import { VenueReportPage } from "./pages/VenueReportPage";
 import { UsersPage } from "./pages/admin/UsersPage";
 import { VenuesPage } from "./pages/admin/VenuesPage";
 import { HomePage } from "./pages/HomePage";
@@ -42,6 +44,8 @@ export function App() {
             <Route path="/submissions/:submissionId" element={<RequireAuth><SubmissionPage /></RequireAuth>} />
             <Route path="/admin/venues" element={<RequireAuth admin><VenuesPage /></RequireAuth>} />
             <Route path="/admin/users" element={<RequireAuth admin><UsersPage /></RequireAuth>} />
+            <Route path="/admin/reports" element={<RequireAuth admin><ReportsPage /></RequireAuth>} />
+            <Route path="/venues/:venueId/report" element={<RequireAuth><VenueReportPage /></RequireAuth>} />
             <Route path="/admin/audit" element={<RequireAuth admin><AuditPage /></RequireAuth>} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Route>

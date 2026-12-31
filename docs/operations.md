@@ -1,0 +1,175 @@
+# Operating OpenReferee
+
+This guide covers deploying, backing up, monitoring and securing a production installation. For
+development setup, see the [README](../README.md).
+
+## Deploying
+
+OpenReferee ships as one Docker image: the React frontend is compiled into the Spring Boot
+application, which serves both the pages and the API. A single server runs it with
+[deploy/docker-compose.prod.yml](../deploy/docker-compose.prod.yml):
+
+| Service | Purpose |
+|---|---|
+| `app` | OpenReferee, built from the repository's `Dockerfile`, running as a non-root user |
+| `postgres` | The database (PostgreSQL 18), on a named volume |
+| `clamav` | Virus scanning of uploads |
+| `caddy` | HTTPS reverse proxy; obtains and renews the certificate automatically |
+
+Uploaded PDFs go to an S3-compatible object store you provide (AWS S3, Cloudflare R2, Backblaze
+B2, or a self-hosted SeaweedFS), and mail goes to an SMTP server you provide.
+
+1. Point a DNS name at the server and open ports 80 and 443.
+2. Copy `deploy/.env.example` to `deploy/.env` and fill it in. It holds secrets; git ignores it.
+3. Create the bucket, with versioning turned on if the provider supports it.
+4. Start everything:
+
+   ```bash
+   docker compose -f deploy/docker-compose.prod.yml --env-file deploy/.env up -d --build
+   ```
+
+5. Sign in as the administrator from `.env`, change the password, then remove
+   `OPENREFEREE_ADMIN_PASSWORD` from `.env`. It is only used when no administrator exists.
+
+To upgrade, pull the new code and run the same command. Database migrations (Flyway) run on
+start-up; take a backup first.
+
+The `prod` profile, which the image uses by default:
+
+- marks the session and CSRF cookies `Secure`, so the site must be served over HTTPS;
+- trusts `X-Forwarded-*` headers from the reverse proxy, so client addresses (used for sign-in
+  throttling and the audit log) are the real ones;
+- turns off the OpenAPI document and Swagger UI;
+- shuts down gracefully, finishing requests in progress.
+
+Sign-in sessions are stored in PostgreSQL (Spring Session), so restarting or upgrading the app does
+not sign anyone out, and several app instances can share one database.
+
+## Backing up and restoring
+
+What to back up:
+
+- **The database**, which holds everything except the PDFs. Use
+  [scripts/backup.sh](../scripts/backup.sh) daily from cron:
+
+  ```bash
+  15 3 * * * cd /srv/openreferee && BACKUP_PG_CONTAINER=deploy-postgres-1 scripts/backup.sh >> backups/backup.log 2>&1
+  ```
+
+  It writes `backups/openreferee-<timestamp>.dump` (PostgreSQL custom format) and deletes dumps
+  older than `BACKUP_KEEP_DAYS` (30). Copy the `backups` directory off the server, for example
+  with `rclone` or your provider's snapshots.
+- **The uploaded PDFs**, in object storage. Turn on bucket versioning or cross-region replication
+  at the provider, or set `BACKUP_RCLONE_SOURCE` and `BACKUP_RCLONE_DEST` so `backup.sh` copies new
+  files to a second bucket. Submitted papers are never changed or deleted by the application, so
+  a copy only ever grows.
+- **`deploy/.env`**, kept somewhere safe outside the server.
+
+To restore, stop the app, create an empty database, and run
+[scripts/restore.sh](../scripts/restore.sh):
+
+```bash
+docker compose -f deploy/docker-compose.prod.yml --env-file deploy/.env stop app
+RESTORE_PG_CONTAINER=deploy-postgres-1 scripts/restore.sh backups/openreferee-20270101-031500.dump
+docker compose -f deploy/docker-compose.prod.yml --env-file deploy/.env start app
+```
+
+The script refuses to restore into a database that already has tables. A restore was tested on
+2026-12-30: a dump of a development database restored into a fresh PostgreSQL 18 container with
+identical row counts in every table, the same schema version, and the audit log's append-only
+rule intact. Repeat that test after major upgrades.
+
+## Monitoring
+
+- `GET /actuator/health` returns `{"status":"UP"}` when the app and database are working. The
+  Docker image uses it as its health check. No other actuator endpoint is exposed.
+- **Administration > Reports** shows each venue's workload, the number of emails waiting and
+  failed, and the failed ones with their errors and a Retry button. Email that fails is retried
+  with growing delays for about a day before it is marked failed, so a failed count above zero
+  needs attention: usually wrong SMTP settings or a rejected address.
+- **Administration > Audit log** records sign-ins (including failed ones), changes to users,
+  venues and roles, every step of the review workflow, and administrator overrides.
+- Logs go to standard output: `docker compose logs app`.
+
+## Security
+
+### Measures
+
+- Passwords are hashed with bcrypt; at least 12 characters are required.
+- Sign-in is refused for 15 minutes after 5 failures for one email, or 50 from one address.
+- Sessions are HttpOnly, SameSite=Lax cookies, `Secure` in production, and are renewed at sign-in.
+- State-changing requests need a CSRF token. Its cookie is readable by the page by design (the
+  page sends it back in a header); the session cookie is not.
+- Every API request is checked on the server: the user is reloaded from the database, and access
+  rules live in `AccessService` and `SubmissionAccess`. A test calls every API endpoint without
+  signing in and expects 401, so a new endpoint cannot forget authentication.
+- Conflicts of interest bar authors and declared conflicts from handling or reviewing a paper,
+  administrators included.
+- Responses carry a strict Content-Security-Policy (no inline scripts or styles, nothing from
+  other origins), `X-Frame-Options: DENY`, `nosniff`, a referrer policy, a permissions policy, and
+  cross-origin isolation headers. Caddy adds HSTS.
+- Uploads must be PDFs of at most 50 MB and pass ClamAV; if the scanner is unreachable, uploads are
+  refused. Downloads are checked each time and served with a neutral file name.
+- The audit log, submitted paper versions, submitted reviews and released decisions cannot be
+  changed or deleted; the database enforces this.
+- CSV exports neutralise spreadsheet formulas in author-supplied text.
+- Dependabot watches Maven, npm, Docker and GitHub Actions dependencies; CI fails on high-severity
+  npm advisories.
+
+### Review results (2026-12-30)
+
+The production image was scanned with OWASP ZAP 2 ways: a baseline scan (spider and passive
+rules) and an active API scan driven by the OpenAPI document. Both finished with **no failures**.
+Findings fixed as a result: the CSRF cookie now has `SameSite=Lax` and `Secure`; cross-origin
+isolation headers were added; hashed static assets are now cacheable; and security errors on the
+API return JSON rather than an HTML error page. A configuration fault was also found and fixed in
+testing: Spring Session ignores `server.servlet.session.cookie`, so the session cookie is now
+configured explicitly as HttpOnly and SameSite=Lax.
+
+Remaining informational warnings, accepted:
+
+| ZAP warning | Why it is accepted |
+|---|---|
+| Cookie no HttpOnly flag (`XSRF-TOKEN`) | The page must read this cookie to send the CSRF token |
+| Non-storable content | HTML and API responses are deliberately not cached |
+| Modern web application, session management identified | Informational |
+
+Not yet done, and worth doing before handling sensitive venues: an authenticated active scan, a
+manual penetration test, and two-factor authentication for administrators.
+
+To repeat the scans against a running instance:
+
+```bash
+docker run --rm --network host -v "$PWD/zap:/zap/wrk:rw" zaproxy/zap-stable zap-baseline.py -t http://localhost:8080 -I
+```
+
+```bash
+docker run --rm --network host -v "$PWD/zap:/zap/wrk:rw" zaproxy/zap-stable zap-api-scan.py -t /zap/wrk/openapi.json -f openapi -O http://localhost:8080 -I
+```
+
+(copy `api/openapi.json` into `zap/` first).
+
+## Accessibility
+
+Every page was checked with axe-core 4 against WCAG 2.2 AA and axe's best-practice rules, signed
+in as an administrator, an editor, a reviewer and an author: 21 pages, **no violations** after
+fixes. Fixed as a result: the notifications link's accessible name now matches its visible text,
+heading levels no longer skip, and action columns have header text for screen readers.
+
+The interface also has a skip link, moves keyboard focus to the content after each navigation
+(so screen readers announce the new page), keeps the page title in step with the page heading,
+labels every form field, uses table headers with scope, announces errors with `role="alert"` and
+confirmations with `role="status"`, and shows a visible focus outline. On narrow screens the
+navigation wraps and wide tables scroll within their own box.
+
+Not yet done: testing with screen readers (NVDA, VoiceOver) and on real phones. The automated
+check of narrow layouts could not emulate a phone-sized screen in the test browser.
+
+To repeat the axe check, run the development servers, open the app, and run in the browser
+console:
+
+```js
+const s = document.createElement("script"); s.src = "/node_modules/axe-core/axe.min.js"; document.head.append(s);
+// then, on each page:
+(await axe.run(document, { runOnly: ["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa", "best-practice"] })).violations
+```

@@ -1,4 +1,10 @@
+spring:
+  autoconfigure:
+    exclude: org.springframework.boot.session.jdbc.autoconfigure.JdbcSessionAutoConfiguration
+
 openreferee:
+  security:
+    max-failed-logins-per-address: 10
   public-url: http://openreferee.test
   jobs:
     enabled: false

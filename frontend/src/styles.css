@@ -16,6 +16,25 @@ body {
   margin: 0;
 }
 
+.skip-link {
+  position: absolute;
+  left: 0.5rem;
+  top: -3rem;
+  z-index: 10;
+  padding: 0.5rem 1rem;
+  background: var(--accent);
+  color: #fff;
+  border-radius: 0 0 6px 6px;
+}
+
+.skip-link:focus {
+  top: 0;
+}
+
+main:focus {
+  outline: none;
+}
+
 .topbar {
   display: flex;
   align-items: center;
@@ -396,4 +415,72 @@ ul.inbox li.unread {
   border: 1px solid var(--line);
   border-radius: 6px;
   padding: 0.75rem 1rem;
+}
+
+ul.stats {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
+  gap: 0.75rem;
+}
+
+ul.stats li {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 0.75rem 1rem;
+}
+
+ul.stats strong {
+  display: block;
+  font-size: 1.5rem;
+}
+
+ul.stats li.alert-stat {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+.report-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+  gap: 1rem;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Narrow screens: let the navigation wrap, and let wide tables scroll inside their own box. */
+.topbar {
+  flex-wrap: wrap;
+}
+
+.topbar nav {
+  flex-wrap: wrap;
+  gap: 0.4rem 1.25rem;
+}
+
+@media (max-width: 760px) {
+  main {
+    padding: 1rem;
+  }
+
+  table {
+    display: block;
+    overflow-x: auto;
+  }
+
+  .author-row > label {
+    flex: 1 1 100%;
+  }
 }
