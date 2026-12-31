@@ -39,7 +39,7 @@ export function VenuesPage() {
         <thead>
           <tr>
             <th scope="col">Name</th>
-            <th scope="col">Slug</th>
+            <th scope="col">Short code</th>
             <th scope="col">Type</th>
             <th scope="col">Submissions</th>
             <th scope="col">
@@ -73,8 +73,14 @@ export function VenuesPage() {
           <input required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
         </label>
         <label>
-          Slug
-          <input required pattern={"[a-z0-9][a-z0-9\\-]{1,63}"} value={form.slug} onChange={(e) => setForm({ ...form, slug: e.target.value })} />
+          Short code
+          <input
+            required
+            pattern={"[a-z0-9][a-z0-9\\-]{1,63}"}
+            title="2-64 lower-case letters, digits or hyphens, starting with a letter or digit"
+            value={form.slug}
+            onChange={(e) => setForm({ ...form, slug: e.target.value })}
+          />
         </label>
         <label>
           Type
@@ -85,6 +91,10 @@ export function VenuesPage() {
         </label>
         <button type="submit">Add venue</button>
       </form>
+      <p className="hint">
+        The short code is a brief unique name for the venue, such as jtr or icse-2027: lower-case letters, digits and
+        hyphens. It cannot be changed later.
+      </p>
       <ErrorMessage message={error} />
     </section>
   );

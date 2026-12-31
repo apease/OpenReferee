@@ -53,7 +53,7 @@ public class VenueService {
     public Venue create(CreateVenueRequest req) {
         access.requireAdmin();
         if (venues.existsBySlug(req.slug())) {
-            throw Errors.conflict("A venue with this slug already exists");
+            throw Errors.conflict("A venue with this short code already exists");
         }
         Venue venue = new Venue(req.slug(), req.name(), req.kind());
         if (req.description() != null) venue.setDescription(req.description());
