@@ -4,6 +4,7 @@ import { api, errorMessage, type Schemas } from "../api/client";
 import { useAuth } from "../auth";
 import { VenueHeading } from "../components/VenueImage";
 import { ErrorMessage } from "../components/ErrorMessage";
+import { ROLE_LABELS } from "../labels";
 
 type Role = Schemas["GrantRoleRequest"]["role"];
 
@@ -74,7 +75,7 @@ export function VenuePeoplePage() {
             <tr key={r.id}>
               <td>{r.userDisplayName}</td>
               <td>{r.userEmail}</td>
-              <td>{r.role.charAt(0) + r.role.slice(1).toLowerCase()}</td>
+              <td>{ROLE_LABELS[r.role]}</td>
               <td>
                 {canRevoke(r.role) && (
                   <button type="button" className="link" onClick={() => revoke(r.id)}>
@@ -98,7 +99,7 @@ export function VenuePeoplePage() {
           <select value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value as Role })}>
             <option value="REVIEWER">Reviewer</option>
             {isAdmin && <option value="EDITOR">Editor</option>}
-            {isAdmin && <option value="SUBMITTER">Submitter</option>}
+            {isAdmin && <option value="SUBMITTER">{ROLE_LABELS.SUBMITTER}</option>}
           </select>
         </label>
         <button type="submit">Add</button>

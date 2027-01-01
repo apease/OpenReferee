@@ -111,7 +111,7 @@ cd frontend && npm run gen:api && npm run build
 
 - Sign-in is by email and password, with a session cookie. State-changing requests must echo
   the `XSRF-TOKEN` cookie in an `X-XSRF-TOKEN` header; the generated client does this.
-- Administrator is a system-wide flag. Editor, reviewer and submitter are roles held per venue.
+- Administrator is a system-wide flag. Editor, reviewer and author (`SUBMITTER` in the API) are roles held per venue.
 - Every request reloads the user from the database, so disabling an account or removing a role
   takes effect immediately. All access checks go through `AccessService`.
 - The audit log is append-only: the database rejects updates, deletes and truncation. An
@@ -120,7 +120,7 @@ cd frontend && npm run gen:api && npm run build
 
 ## Viewing as another role
 
-- An administrator can see the site as an editor, reviewer or submitter of one venue would, from
+- An administrator can see the site as an editor, reviewer or author of one venue would, from
   the "View as" menu in the top bar. A coloured frame surrounds the window and a banner names the
   role, with a button to exit back to the administrator view.
 - The server enforces the choice, not just the pages: while it lasts the administrator has that one

@@ -11,7 +11,7 @@ type Role = Schemas["ViewAsRequest"]["role"];
 const RETURN_KEY = "openreferee.viewAsReturn";
 
 /**
- * The administrator's menu for seeing the site as an editor, reviewer or submitter of one venue.
+ * The administrator's menu for seeing the site as an editor, reviewer or author of one venue.
  * The venue of the current page, if any, is chosen to start with.
  */
 export function ViewAsMenu() {
