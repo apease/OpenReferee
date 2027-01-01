@@ -1018,6 +1018,50 @@
         }
       }
     },
+    "/api/auth/view-as" : {
+      "post" : {
+        "tags" : [ "auth-controller" ],
+        "operationId" : "startViewAs",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ViewAsRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MeDto"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete" : {
+        "tags" : [ "auth-controller" ],
+        "operationId" : "stopViewAs",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MeDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/auth/register" : {
       "post" : {
         "tags" : [ "auth-controller" ],
@@ -1795,7 +1839,7 @@
           "required" : false,
           "schema" : {
             "type" : "string",
-            "enum" : [ "BOOTSTRAP_ADMIN", "LOGIN", "LOGIN_FAILED", "LOGOUT", "USER_REGISTERED", "USER_CREATED", "USER_UPDATED", "PASSWORD_CHANGED", "VENUE_CREATED", "VENUE_UPDATED", "ROLE_GRANTED", "ROLE_REVOKED", "SUBMISSION_CREATED", "SUBMISSION_UPDATED", "SUBMISSION_DELETED", "SUBMISSION_SUBMITTED", "SUBMISSION_STATUS_CHANGED", "FILE_UPLOADED", "FILE_REJECTED", "FILE_DOWNLOADED", "CONFLICT_DECLARED", "CONFLICT_REMOVED", "REVIEW_ROUND_STARTED", "REVIEWER_INVITED", "INVITATION_ACCEPTED", "INVITATION_DECLINED", "INVITATION_CANCELLED", "REVIEW_DEADLINE_CHANGED", "REVIEW_SUBMITTED", "REVIEW_ROUND_CLOSED", "DECISION_RECORDED", "DECISION_UPDATED", "DECISIONS_RELEASED", "TRACK_CREATED", "TRACK_UPDATED", "TRACK_DELETED", "BULK_ASSIGNMENT", "MAIL_RETRIED", "ADMIN_OVERRIDE" ]
+            "enum" : [ "BOOTSTRAP_ADMIN", "LOGIN", "LOGIN_FAILED", "LOGOUT", "USER_REGISTERED", "USER_CREATED", "USER_UPDATED", "PASSWORD_CHANGED", "VENUE_CREATED", "VENUE_UPDATED", "ROLE_GRANTED", "ROLE_REVOKED", "SUBMISSION_CREATED", "SUBMISSION_UPDATED", "SUBMISSION_DELETED", "SUBMISSION_SUBMITTED", "SUBMISSION_STATUS_CHANGED", "FILE_UPLOADED", "FILE_REJECTED", "FILE_DOWNLOADED", "CONFLICT_DECLARED", "CONFLICT_REMOVED", "REVIEW_ROUND_STARTED", "REVIEWER_INVITED", "INVITATION_ACCEPTED", "INVITATION_DECLINED", "INVITATION_CANCELLED", "REVIEW_DEADLINE_CHANGED", "REVIEW_SUBMITTED", "REVIEW_ROUND_CLOSED", "DECISION_RECORDED", "DECISION_UPDATED", "DECISIONS_RELEASED", "TRACK_CREATED", "TRACK_UPDATED", "TRACK_DELETED", "BULK_ASSIGNMENT", "MAIL_RETRIED", "ADMIN_OVERRIDE", "VIEW_AS_STARTED", "VIEW_AS_ENDED" ]
           }
         }, {
           "name" : "actorId",
@@ -2884,6 +2928,93 @@
         },
         "required" : [ "email" ]
       },
+      "ViewAsRequest" : {
+        "type" : "object",
+        "properties" : {
+          "venueId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "role" : {
+            "type" : "string",
+            "enum" : [ "EDITOR", "REVIEWER", "SUBMITTER" ]
+          }
+        },
+        "required" : [ "role", "venueId" ]
+      },
+      "MeDto" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "email" : {
+            "type" : "string"
+          },
+          "displayName" : {
+            "type" : "string"
+          },
+          "systemAdmin" : {
+            "type" : "boolean"
+          },
+          "roles" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/VenueRoleDto"
+            }
+          },
+          "viewingAs" : {
+            "type" : "null",
+            "$ref" : "#/components/schemas/ViewAsDto"
+          }
+        },
+        "required" : [ "displayName", "email", "id", "roles", "systemAdmin", "viewingAs" ]
+      },
+      "VenueRoleDto" : {
+        "type" : "object",
+        "properties" : {
+          "venueId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "venueSlug" : {
+            "type" : "string"
+          },
+          "venueName" : {
+            "type" : "string"
+          },
+          "venueKind" : {
+            "type" : "string",
+            "enum" : [ "JOURNAL", "CONFERENCE" ]
+          },
+          "venueHasImage" : {
+            "type" : "boolean"
+          },
+          "role" : {
+            "type" : "string",
+            "enum" : [ "EDITOR", "REVIEWER", "SUBMITTER" ]
+          }
+        },
+        "required" : [ "role", "venueHasImage", "venueId", "venueKind", "venueName", "venueSlug" ]
+      },
+      "ViewAsDto" : {
+        "type" : "object",
+        "properties" : {
+          "venueId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "venueName" : {
+            "type" : "string"
+          },
+          "role" : {
+            "type" : "string",
+            "enum" : [ "EDITOR", "REVIEWER", "SUBMITTER" ]
+          }
+        },
+        "required" : [ "role", "venueId", "venueName" ]
+      },
       "RegisterRequest" : {
         "type" : "object",
         "properties" : {
@@ -2981,58 +3112,6 @@
           }
         },
         "required" : [ "email", "password" ]
-      },
-      "MeDto" : {
-        "type" : "object",
-        "properties" : {
-          "id" : {
-            "type" : "integer",
-            "format" : "int64"
-          },
-          "email" : {
-            "type" : "string"
-          },
-          "displayName" : {
-            "type" : "string"
-          },
-          "systemAdmin" : {
-            "type" : "boolean"
-          },
-          "roles" : {
-            "type" : "array",
-            "items" : {
-              "$ref" : "#/components/schemas/VenueRoleDto"
-            }
-          }
-        },
-        "required" : [ "displayName", "email", "id", "roles", "systemAdmin" ]
-      },
-      "VenueRoleDto" : {
-        "type" : "object",
-        "properties" : {
-          "venueId" : {
-            "type" : "integer",
-            "format" : "int64"
-          },
-          "venueSlug" : {
-            "type" : "string"
-          },
-          "venueName" : {
-            "type" : "string"
-          },
-          "venueKind" : {
-            "type" : "string",
-            "enum" : [ "JOURNAL", "CONFERENCE" ]
-          },
-          "venueHasImage" : {
-            "type" : "boolean"
-          },
-          "role" : {
-            "type" : "string",
-            "enum" : [ "EDITOR", "REVIEWER", "SUBMITTER" ]
-          }
-        },
-        "required" : [ "role", "venueHasImage", "venueId", "venueKind", "venueName", "venueSlug" ]
       },
       "DeclineRequest" : {
         "type" : "object",
@@ -3604,7 +3683,7 @@
           },
           "action" : {
             "type" : "string",
-            "enum" : [ "BOOTSTRAP_ADMIN", "LOGIN", "LOGIN_FAILED", "LOGOUT", "USER_REGISTERED", "USER_CREATED", "USER_UPDATED", "PASSWORD_CHANGED", "VENUE_CREATED", "VENUE_UPDATED", "ROLE_GRANTED", "ROLE_REVOKED", "SUBMISSION_CREATED", "SUBMISSION_UPDATED", "SUBMISSION_DELETED", "SUBMISSION_SUBMITTED", "SUBMISSION_STATUS_CHANGED", "FILE_UPLOADED", "FILE_REJECTED", "FILE_DOWNLOADED", "CONFLICT_DECLARED", "CONFLICT_REMOVED", "REVIEW_ROUND_STARTED", "REVIEWER_INVITED", "INVITATION_ACCEPTED", "INVITATION_DECLINED", "INVITATION_CANCELLED", "REVIEW_DEADLINE_CHANGED", "REVIEW_SUBMITTED", "REVIEW_ROUND_CLOSED", "DECISION_RECORDED", "DECISION_UPDATED", "DECISIONS_RELEASED", "TRACK_CREATED", "TRACK_UPDATED", "TRACK_DELETED", "BULK_ASSIGNMENT", "MAIL_RETRIED", "ADMIN_OVERRIDE" ]
+            "enum" : [ "BOOTSTRAP_ADMIN", "LOGIN", "LOGIN_FAILED", "LOGOUT", "USER_REGISTERED", "USER_CREATED", "USER_UPDATED", "PASSWORD_CHANGED", "VENUE_CREATED", "VENUE_UPDATED", "ROLE_GRANTED", "ROLE_REVOKED", "SUBMISSION_CREATED", "SUBMISSION_UPDATED", "SUBMISSION_DELETED", "SUBMISSION_SUBMITTED", "SUBMISSION_STATUS_CHANGED", "FILE_UPLOADED", "FILE_REJECTED", "FILE_DOWNLOADED", "CONFLICT_DECLARED", "CONFLICT_REMOVED", "REVIEW_ROUND_STARTED", "REVIEWER_INVITED", "INVITATION_ACCEPTED", "INVITATION_DECLINED", "INVITATION_CANCELLED", "REVIEW_DEADLINE_CHANGED", "REVIEW_SUBMITTED", "REVIEW_ROUND_CLOSED", "DECISION_RECORDED", "DECISION_UPDATED", "DECISIONS_RELEASED", "TRACK_CREATED", "TRACK_UPDATED", "TRACK_DELETED", "BULK_ASSIGNMENT", "MAIL_RETRIED", "ADMIN_OVERRIDE", "VIEW_AS_STARTED", "VIEW_AS_ENDED" ]
           },
           "venueId" : {
             "type" : [ "integer", "null" ],

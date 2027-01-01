@@ -75,7 +75,7 @@ class AuditLogIntegrationTest extends IntegrationTest {
 
     private void signInAs(String email, boolean admin) {
         Long id = jdbc.queryForObject("select id from app_user where email = ?", Long.class, email);
-        var principal = new AppUserPrincipal(id, email, email, admin, true, "");
+        var principal = new AppUserPrincipal(id, email, email, admin, true, "", null);
         SecurityContextHolder.getContext().setAuthentication(
                 UsernamePasswordAuthenticationToken.authenticated(principal, null, principal.getAuthorities()));
     }

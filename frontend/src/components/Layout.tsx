@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router";
 import { useAuth } from "../auth";
+import { ViewAsBanner, ViewAsMenu } from "./ViewAs";
 
 export function Layout() {
   const { me, unread, signOut } = useAuth();
@@ -30,11 +31,14 @@ export function Layout() {
     return () => observer.disconnect();
   }, [location.pathname]);
 
+  const viewingAs = me?.viewingAs ?? null;
+
   return (
-    <>
+    <div className={viewingAs ? "view-as-frame" : undefined}>
       <a href="#main" className="skip-link">
         Skip to main content
       </a>
+      {viewingAs && <ViewAsBanner viewingAs={viewingAs} />}
       <header className="topbar">
         <NavLink to="/" className="brand">
           OpenReferee
@@ -53,6 +57,7 @@ export function Layout() {
                 <NavLink to="/admin/users">Users</NavLink>
                 <NavLink to="/admin/audit">Audit log</NavLink>
                 <NavLink to="/admin/reports">Reports</NavLink>
+                <ViewAsMenu />
               </>
             )}
             <NavLink to="/notifications">
@@ -79,8 +84,9 @@ export function Layout() {
         )}
       </header>
       <main id="main" ref={main} tabIndex={-1}>
-        <Outlet />
+        {/* Remount the page when the role changes, so it reloads what that role may see. */}
+        <Outlet key={viewingAs ? `${viewingAs.venueId}:${viewingAs.role}` : "self"} />
       </main>
-    </>
+    </div>
   );
 }

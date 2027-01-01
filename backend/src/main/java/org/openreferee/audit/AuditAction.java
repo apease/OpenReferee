@@ -42,5 +42,8 @@ public enum AuditAction {
     BULK_ASSIGNMENT,
     MAIL_RETRIED,
     /** An administrator used powers beyond their own venue roles. */
-    ADMIN_OVERRIDE
+    ADMIN_OVERRIDE,
+    /** An administrator began viewing the site as a holder of one venue role. */
+    VIEW_AS_STARTED,
+    VIEW_AS_ENDED
 }

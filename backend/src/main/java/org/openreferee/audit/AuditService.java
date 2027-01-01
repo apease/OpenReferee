@@ -1,6 +1,7 @@
 package org.openreferee.audit;
 
 import jakarta.servlet.http.HttpServletRequest;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import org.openreferee.security.AppUserPrincipal;
 import org.springframework.security.core.Authentication;
@@ -83,8 +84,22 @@ public class AuditService {
                 targetType,
                 targetId,
                 adminOverride,
-                JsonColumn.write(details == null ? Map.of() : details),
+                JsonColumn.write(withViewAs(details)),
                 clientAddress()));
+    }
+
+    /**
+     * The details, plus the role the current user was viewing the site as, so that what an
+     * administrator does in that mode is told apart from what a real holder of the role does.
+     */
+    private static Map<String, ?> withViewAs(Map<String, ?> details) {
+        AppUserPrincipal actor = currentActor();
+        if (actor == null || actor.viewAs() == null) {
+            return details == null ? Map.of() : details;
+        }
+        Map<String, Object> merged = new LinkedHashMap<>(details == null ? Map.of() : details);
+        merged.putIfAbsent("viewingAs", Map.of("venueId", actor.viewAs().venueId(), "role", actor.viewAs().role()));
+        return merged;
     }
 
     private static AppUserPrincipal currentActor() {

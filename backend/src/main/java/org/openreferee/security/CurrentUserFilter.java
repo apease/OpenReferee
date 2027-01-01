@@ -17,7 +17,8 @@ import org.springframework.web.filter.OncePerRequestFilter;
 
 /**
  * Replaces the session's principal with a fresh copy from the database for this request. A user
- * who has been disabled or deleted is signed out.
+ * who has been disabled or deleted is signed out. An administrator who chose to view the site as
+ * another role gets that role's principal; the choice is dropped if they are no longer one.
  */
 class CurrentUserFilter extends OncePerRequestFilter {
 
@@ -35,6 +36,14 @@ class CurrentUserFilter extends OncePerRequestFilter {
             Optional<AppUser> fresh = users.findById(stale.id()).filter(AppUser::isEnabled);
             if (fresh.isPresent()) {
                 AppUserPrincipal principal = AppUserPrincipal.of(fresh.get());
+                HttpSession session = request.getSession(false);
+                if (session != null && session.getAttribute(ViewAs.SESSION_ATTRIBUTE) instanceof ViewAs choice) {
+                    if (principal.systemAdmin()) {
+                        principal = principal.viewingAs(choice);
+                    } else {
+                        session.removeAttribute(ViewAs.SESSION_ATTRIBUTE);
+                    }
+                }
                 SecurityContext context = SecurityContextHolder.createEmptyContext();
                 context.setAuthentication(UsernamePasswordAuthenticationToken.authenticated(
                         principal, null, principal.getAuthorities()));

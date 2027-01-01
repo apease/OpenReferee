@@ -11,14 +11,35 @@ import org.springframework.security.core.userdetails.UserDetails;
 /**
  * The signed-in user. It is reloaded from the database on every request by {@link CurrentUserFilter},
  * so a disabled account or a removed administrator flag takes effect immediately.
+ *
+ * @param systemAdmin whether the user has administrator powers for this request; false while an
+ *     administrator is viewing the site as another role
+ * @param viewAs the role an administrator is viewing the site as, or null
  */
 public record AppUserPrincipal(
-        long id, String email, String displayName, boolean systemAdmin, boolean enabled, String passwordHash)
+        long id,
+        String email,
+        String displayName,
+        boolean systemAdmin,
+        boolean enabled,
+        String passwordHash,
+        ViewAs viewAs)
         implements UserDetails, Serializable {
 
     public static AppUserPrincipal of(AppUser u) {
         return new AppUserPrincipal(
-                u.getId(), u.getEmail(), u.getDisplayName(), u.isSystemAdmin(), u.isEnabled(), u.getPasswordHash());
+                u.getId(), u.getEmail(), u.getDisplayName(), u.isSystemAdmin(), u.isEnabled(), u.getPasswordHash(),
+                null);
+    }
+
+    /** This administrator, seeing the site as the given role instead. */
+    AppUserPrincipal viewingAs(ViewAs choice) {
+        return new AppUserPrincipal(id, email, displayName, false, enabled, passwordHash, choice);
+    }
+
+    /** True if the account is an administrator, whether or not it is viewing as another role. */
+    public boolean actualAdmin() {
+        return systemAdmin || viewAs != null;
     }
 
     @Override

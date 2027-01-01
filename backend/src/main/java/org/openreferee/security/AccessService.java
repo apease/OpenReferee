@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Map;
 import org.openreferee.audit.AuditAction;
 import org.openreferee.audit.AuditService;
+import org.openreferee.venue.RoleAssignment;
 import org.openreferee.venue.RoleAssignmentRepository;
 import org.openreferee.venue.VenueRole;
 import org.springframework.security.access.AccessDeniedException;
@@ -45,8 +46,32 @@ public class AccessService {
         return user;
     }
 
+    /**
+     * True if the user holds one of the roles in the venue. For the current user while viewing the
+     * site as another role, only that chosen role counts.
+     */
     public boolean hasVenueRole(long userId, long venueId, VenueRole... anyOf) {
+        ViewAs choice = currentViewAs(userId);
+        if (choice != null) {
+            return choice.venueId() == venueId && List.of(anyOf).contains(choice.role());
+        }
         return roles.existsByUserIdAndVenueIdAndRoleIn(userId, venueId, List.of(anyOf));
+    }
+
+    /** The user's venue roles, as {@link #hasVenueRole} sees them. */
+    public List<RoleAssignment> venueRoles(long userId) {
+        ViewAs choice = currentViewAs(userId);
+        if (choice != null) {
+            return List.of(new RoleAssignment(userId, choice.venueId(), choice.role(), null));
+        }
+        return roles.findByUserId(userId);
+    }
+
+    private static ViewAs currentViewAs(long userId) {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        return auth != null && auth.getPrincipal() instanceof AppUserPrincipal p && p.id() == userId
+                ? p.viewAs()
+                : null;
     }
 
     /**

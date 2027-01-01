@@ -340,6 +340,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/auth/view-as": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["startViewAs"];
+        delete: operations["stopViewAs"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/auth/register": {
         parameters: {
             query?: never;
@@ -1144,6 +1160,39 @@ export interface components {
             /** Format: date-time */
             dueAt?: string;
         };
+        ViewAsRequest: {
+            /** Format: int64 */
+            venueId: number;
+            /** @enum {string} */
+            role: "EDITOR" | "REVIEWER" | "SUBMITTER";
+        };
+        MeDto: {
+            /** Format: int64 */
+            id: number;
+            email: string;
+            displayName: string;
+            systemAdmin: boolean;
+            roles: components["schemas"]["VenueRoleDto"][];
+            viewingAs: components["schemas"]["ViewAsDto"];
+        };
+        VenueRoleDto: {
+            /** Format: int64 */
+            venueId: number;
+            venueSlug: string;
+            venueName: string;
+            /** @enum {string} */
+            venueKind: "JOURNAL" | "CONFERENCE";
+            venueHasImage: boolean;
+            /** @enum {string} */
+            role: "EDITOR" | "REVIEWER" | "SUBMITTER";
+        };
+        ViewAsDto: {
+            /** Format: int64 */
+            venueId: number;
+            venueName: string;
+            /** @enum {string} */
+            role: "EDITOR" | "REVIEWER" | "SUBMITTER";
+        };
         RegisterRequest: {
             /** Format: email */
             email: string;
@@ -1175,25 +1224,6 @@ export interface components {
         LoginRequest: {
             email: string;
             password: string;
-        };
-        MeDto: {
-            /** Format: int64 */
-            id: number;
-            email: string;
-            displayName: string;
-            systemAdmin: boolean;
-            roles: components["schemas"]["VenueRoleDto"][];
-        };
-        VenueRoleDto: {
-            /** Format: int64 */
-            venueId: number;
-            venueSlug: string;
-            venueName: string;
-            /** @enum {string} */
-            venueKind: "JOURNAL" | "CONFERENCE";
-            venueHasImage: boolean;
-            /** @enum {string} */
-            role: "EDITOR" | "REVIEWER" | "SUBMITTER";
         };
         DeclineRequest: {
             reason?: string;
@@ -1411,7 +1441,7 @@ export interface components {
             actorId: number | null;
             actorEmail: string | null;
             /** @enum {string} */
-            action: "BOOTSTRAP_ADMIN" | "LOGIN" | "LOGIN_FAILED" | "LOGOUT" | "USER_REGISTERED" | "USER_CREATED" | "USER_UPDATED" | "PASSWORD_CHANGED" | "VENUE_CREATED" | "VENUE_UPDATED" | "ROLE_GRANTED" | "ROLE_REVOKED" | "SUBMISSION_CREATED" | "SUBMISSION_UPDATED" | "SUBMISSION_DELETED" | "SUBMISSION_SUBMITTED" | "SUBMISSION_STATUS_CHANGED" | "FILE_UPLOADED" | "FILE_REJECTED" | "FILE_DOWNLOADED" | "CONFLICT_DECLARED" | "CONFLICT_REMOVED" | "REVIEW_ROUND_STARTED" | "REVIEWER_INVITED" | "INVITATION_ACCEPTED" | "INVITATION_DECLINED" | "INVITATION_CANCELLED" | "REVIEW_DEADLINE_CHANGED" | "REVIEW_SUBMITTED" | "REVIEW_ROUND_CLOSED" | "DECISION_RECORDED" | "DECISION_UPDATED" | "DECISIONS_RELEASED" | "TRACK_CREATED" | "TRACK_UPDATED" | "TRACK_DELETED" | "BULK_ASSIGNMENT" | "MAIL_RETRIED" | "ADMIN_OVERRIDE";
+            action: "BOOTSTRAP_ADMIN" | "LOGIN" | "LOGIN_FAILED" | "LOGOUT" | "USER_REGISTERED" | "USER_CREATED" | "USER_UPDATED" | "PASSWORD_CHANGED" | "VENUE_CREATED" | "VENUE_UPDATED" | "ROLE_GRANTED" | "ROLE_REVOKED" | "SUBMISSION_CREATED" | "SUBMISSION_UPDATED" | "SUBMISSION_DELETED" | "SUBMISSION_SUBMITTED" | "SUBMISSION_STATUS_CHANGED" | "FILE_UPLOADED" | "FILE_REJECTED" | "FILE_DOWNLOADED" | "CONFLICT_DECLARED" | "CONFLICT_REMOVED" | "REVIEW_ROUND_STARTED" | "REVIEWER_INVITED" | "INVITATION_ACCEPTED" | "INVITATION_DECLINED" | "INVITATION_CANCELLED" | "REVIEW_DEADLINE_CHANGED" | "REVIEW_SUBMITTED" | "REVIEW_ROUND_CLOSED" | "DECISION_RECORDED" | "DECISION_UPDATED" | "DECISIONS_RELEASED" | "TRACK_CREATED" | "TRACK_UPDATED" | "TRACK_DELETED" | "BULK_ASSIGNMENT" | "MAIL_RETRIED" | "ADMIN_OVERRIDE" | "VIEW_AS_STARTED" | "VIEW_AS_ENDED";
             /** Format: int64 */
             venueId: number | null;
             targetType: string | null;
@@ -2222,6 +2252,50 @@ export interface operations {
             };
         };
     };
+    startViewAs: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ViewAsRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MeDto"];
+                };
+            };
+        };
+    };
+    stopViewAs: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MeDto"];
+                };
+            };
+        };
+    };
     register: {
         parameters: {
             query?: never;
@@ -2852,7 +2926,7 @@ export interface operations {
     listAuditEvents: {
         parameters: {
             query?: {
-                action?: "BOOTSTRAP_ADMIN" | "LOGIN" | "LOGIN_FAILED" | "LOGOUT" | "USER_REGISTERED" | "USER_CREATED" | "USER_UPDATED" | "PASSWORD_CHANGED" | "VENUE_CREATED" | "VENUE_UPDATED" | "ROLE_GRANTED" | "ROLE_REVOKED" | "SUBMISSION_CREATED" | "SUBMISSION_UPDATED" | "SUBMISSION_DELETED" | "SUBMISSION_SUBMITTED" | "SUBMISSION_STATUS_CHANGED" | "FILE_UPLOADED" | "FILE_REJECTED" | "FILE_DOWNLOADED" | "CONFLICT_DECLARED" | "CONFLICT_REMOVED" | "REVIEW_ROUND_STARTED" | "REVIEWER_INVITED" | "INVITATION_ACCEPTED" | "INVITATION_DECLINED" | "INVITATION_CANCELLED" | "REVIEW_DEADLINE_CHANGED" | "REVIEW_SUBMITTED" | "REVIEW_ROUND_CLOSED" | "DECISION_RECORDED" | "DECISION_UPDATED" | "DECISIONS_RELEASED" | "TRACK_CREATED" | "TRACK_UPDATED" | "TRACK_DELETED" | "BULK_ASSIGNMENT" | "MAIL_RETRIED" | "ADMIN_OVERRIDE";
+                action?: "BOOTSTRAP_ADMIN" | "LOGIN" | "LOGIN_FAILED" | "LOGOUT" | "USER_REGISTERED" | "USER_CREATED" | "USER_UPDATED" | "PASSWORD_CHANGED" | "VENUE_CREATED" | "VENUE_UPDATED" | "ROLE_GRANTED" | "ROLE_REVOKED" | "SUBMISSION_CREATED" | "SUBMISSION_UPDATED" | "SUBMISSION_DELETED" | "SUBMISSION_SUBMITTED" | "SUBMISSION_STATUS_CHANGED" | "FILE_UPLOADED" | "FILE_REJECTED" | "FILE_DOWNLOADED" | "CONFLICT_DECLARED" | "CONFLICT_REMOVED" | "REVIEW_ROUND_STARTED" | "REVIEWER_INVITED" | "INVITATION_ACCEPTED" | "INVITATION_DECLINED" | "INVITATION_CANCELLED" | "REVIEW_DEADLINE_CHANGED" | "REVIEW_SUBMITTED" | "REVIEW_ROUND_CLOSED" | "DECISION_RECORDED" | "DECISION_UPDATED" | "DECISIONS_RELEASED" | "TRACK_CREATED" | "TRACK_UPDATED" | "TRACK_DELETED" | "BULK_ASSIGNMENT" | "MAIL_RETRIED" | "ADMIN_OVERRIDE" | "VIEW_AS_STARTED" | "VIEW_AS_ENDED";
                 actorId?: number;
                 venueId?: number;
                 adminOverride?: boolean;

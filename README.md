@@ -118,6 +118,19 @@ cd frontend && npm run gen:api && npm run build
   administrator acting without the venue role a task needs is let through and logged as an
   override.
 
+## Viewing as another role
+
+- An administrator can see the site as an editor, reviewer or submitter of one venue would, from
+  the "View as" menu in the top bar. A coloured frame surrounds the window and a banner names the
+  role, with a button to exit back to the administrator view.
+- The server enforces the choice, not just the pages: while it lasts the administrator has that one
+  role in that venue and no administrator powers, so what they see is what a real holder of the
+  role may reach. It lasts for the session, and ends if the account stops being an administrator.
+- Starting and stopping are audited (`VIEW_AS_STARTED`, `VIEW_AS_ENDED`), and anything done in the
+  mode is logged with a `viewingAs` note, so it is told apart from the work of a real role holder.
+- It is a role, not another person: the administrator sees their own reviews and submissions, so
+  pages that list a reviewer's assignments or an author's papers will usually be empty.
+
 ## Venue images
 
 - Editors and administrators can give a venue an image, such as its logo, from the venue's

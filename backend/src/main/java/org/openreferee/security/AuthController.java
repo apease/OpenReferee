@@ -10,6 +10,7 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 import org.openreferee.audit.AuditAction;
 import org.openreferee.audit.AuditService;
+import org.openreferee.common.Errors;
 import org.openreferee.common.OpenRefereeProperties;
 import org.openreferee.security.AuthDtos.ChangePasswordRequest;
 import org.openreferee.security.AuthDtos.CsrfTokenDto;
@@ -17,6 +18,8 @@ import org.openreferee.security.AuthDtos.LoginRequest;
 import org.openreferee.security.AuthDtos.MeDto;
 import org.openreferee.security.AuthDtos.RegisterRequest;
 import org.openreferee.security.AuthDtos.VenueRoleDto;
+import org.openreferee.security.AuthDtos.ViewAsDto;
+import org.openreferee.security.AuthDtos.ViewAsRequest;
 import org.openreferee.user.AppUser;
 import org.openreferee.user.UserDto;
 import org.openreferee.user.UserService;
@@ -25,6 +28,7 @@ import org.openreferee.venue.RoleAssignmentRepository;
 import org.openreferee.venue.Venue;
 import org.openreferee.venue.VenueRepository;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
@@ -35,6 +39,7 @@ import org.springframework.security.web.authentication.logout.SecurityContextLog
 import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.security.web.csrf.CsrfTokenRepository;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -148,7 +153,7 @@ public class AuthController {
     }
 
     private MeDto me(AppUserPrincipal user) {
-        var assignments = roles.findByUserId(user.id());
+        var assignments = access.venueRoles(user.id());
         Map<Long, Venue> byId = venues.findAllById(assignments.stream().map(RoleAssignment::getVenueId).toList())
                 .stream()
                 .collect(Collectors.toMap(Venue::getId, Function.identity()));
@@ -160,6 +165,51 @@ public class AuthController {
                 })
                 .sorted(Comparator.comparing(VenueRoleDto::venueName).thenComparing(VenueRoleDto::role))
                 .toList();
-        return new MeDto(user.id(), user.email(), user.displayName(), user.systemAdmin(), venueRoles);
+        ViewAsDto viewingAs = user.viewAs() == null
+                ? null
+                : new ViewAsDto(user.viewAs().venueId(), byId.get(user.viewAs().venueId()).getName(), user.viewAs().role());
+        return new MeDto(user.id(), user.email(), user.displayName(), user.systemAdmin(), venueRoles, viewingAs);
+    }
+
+    /**
+     * Lets an administrator see the site as a holder of one role in one venue, with that role's
+     * permissions and none of their own, until they stop. The choice lasts for the session.
+     */
+    @PostMapping("/view-as")
+    public MeDto startViewAs(@Valid @RequestBody ViewAsRequest req, HttpServletRequest request) {
+        AppUserPrincipal user = access.currentUser();
+        if (!user.actualAdmin()) {
+            throw new AccessDeniedException("Administrator access required");
+        }
+        Venue venue = venues.findById(req.venueId()).orElseThrow(() -> Errors.notFound("Venue"));
+        ViewAs choice = new ViewAs(venue.getId(), req.role());
+        request.getSession().setAttribute(ViewAs.SESSION_ATTRIBUTE, choice);
+        audit.record(AuditAction.VIEW_AS_STARTED, venue.getId(), "USER", user.id(), Map.of("role", req.role()));
+        AppUserPrincipal viewing = user.viewingAs(choice);
+        setPrincipal(viewing);
+        return me(viewing);
+    }
+
+    /** Returns an administrator viewing the site as another role to their own role. */
+    @DeleteMapping("/view-as")
+    public MeDto stopViewAs(HttpServletRequest request) {
+        AppUserPrincipal user = access.currentUser();
+        if (user.viewAs() == null) {
+            return me(user);
+        }
+        request.getSession().removeAttribute(ViewAs.SESSION_ATTRIBUTE);
+        AppUserPrincipal restored = AppUserPrincipal.of(userService.get(user.id()));
+        setPrincipal(restored);
+        audit.record(AuditAction.VIEW_AS_ENDED, user.viewAs().venueId(), "USER", user.id(),
+                Map.of("role", user.viewAs().role()));
+        return me(restored);
+    }
+
+    /** Uses the principal for the rest of this request; the session keeps the signed-in one. */
+    private static void setPrincipal(AppUserPrincipal principal) {
+        SecurityContext context = SecurityContextHolder.createEmptyContext();
+        context.setAuthentication(
+                UsernamePasswordAuthenticationToken.authenticated(principal, null, principal.getAuthorities()));
+        SecurityContextHolder.setContext(context);
     }
 }
