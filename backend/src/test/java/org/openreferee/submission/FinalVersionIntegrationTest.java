@@ -15,6 +15,7 @@ import org.apache.commons.compress.archivers.zip.ZipArchiveEntry;
 import org.apache.commons.compress.archivers.zip.ZipArchiveOutputStream;
 import org.junit.jupiter.api.Test;
 import org.openreferee.TestPdfs;
+import org.openreferee.TestcontainersConfig;
 import org.openreferee.WorkflowTest;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.ResultActions;
@@ -70,6 +71,9 @@ class FinalVersionIntegrationTest extends WorkflowTest {
 
         post(a.author().session(), "/api/submissions/" + a.id() + "/final/submit").andExpect(status().isBadRequest());
         upload(a.author(), a.id(), "file", "final.pdf", finalPdf).andExpect(status().isOk());
+        post(a.author().session(), "/api/submissions/" + a.id() + "/final/submit")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("The LaTeX source archive has not been uploaded"));
         upload(a.author(), a.id(), "source", "paper-src.zip", sources)
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.finalVersion.sourceFiles").value(3))
@@ -92,6 +96,46 @@ class FinalVersionIntegrationTest extends WorkflowTest {
                 .andExpect(result -> assertThat(result.getResponse().getContentAsByteArray()).isEqualTo(sources));
         mvc.perform(get("/api/submissions/" + a.id() + "/final/source").session(a.reviewer().session()))
                 .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void aSourceArchiveAloneIsNotEnough() throws Exception {
+        Accepted a = accepted();
+        upload(a.author(), a.id(), "source", "src.zip", zip(Map.of("main.tex", text("x")))).andExpect(status().isOk());
+        post(a.author().session(), "/api/submissions/" + a.id() + "/final/submit")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("The final PDF has not been uploaded"));
+    }
+
+    @Test
+    void bothFilesAreRescannedWhenTheFinalVersionIsSubmitted() throws Exception {
+        Accepted a = accepted();
+        upload(a.author(), a.id(), "file", "final.pdf", TestPdfs.clean("Final")).andExpect(status().isOk());
+        upload(a.author(), a.id(), "source", "src.zip", zip(Map.of("main.tex", text("x")))).andExpect(status().isOk());
+        String submitUrl = "/api/submissions/" + a.id() + "/final/submit";
+        try {
+            TestcontainersConfig.scannerUnavailable = true;
+            post(a.author().session(), submitUrl).andExpect(status().isServiceUnavailable());
+            TestcontainersConfig.scannerUnavailable = false;
+            TestcontainersConfig.scannerFlagsEverything = true;
+            post(a.author().session(), submitUrl).andExpect(status().isConflict());
+        } finally {
+            TestcontainersConfig.scannerUnavailable = false;
+            TestcontainersConfig.scannerFlagsEverything = false;
+        }
+        assertThat(jdbc.queryForObject("select submitted_at is null from final_version where submission_id = ?",
+                Boolean.class, a.id())).isTrue();
+        assertThat(jdbc.queryForObject("select count(*) from quarantined_file where submission_id = ?",
+                Integer.class, a.id())).isPositive();
+    }
+
+    @Test
+    void theDatabaseRefusesASubmittedFinalVersionWithoutSources() throws Exception {
+        Accepted a = accepted();
+        upload(a.author(), a.id(), "file", "final.pdf", TestPdfs.clean("Final")).andExpect(status().isOk());
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> jdbc.update(
+                        "update final_version set submitted_at = now() where submission_id = ?", a.id()))
+                .hasMessageContaining("final_version_submitted_complete");
     }
 
     @Test

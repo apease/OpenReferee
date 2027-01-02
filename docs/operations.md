@@ -163,7 +163,7 @@ rule intact. Repeat that test after major upgrades.
   submission, attached files, XFA forms and embedded media, in every object of the file. Papers
   need none of these; ordinary links are allowed. Encrypted PDFs and files that cannot be parsed
   are treated the same way, since they cannot be checked.
-- **Source archives** (.zip or .tar.gz, final versions only) are read in memory entry by entry and
+- **Source archives** (.zip or .tar.gz, required with every final version) are read in memory entry by entry and
   never unpacked to disk. Entry names must be plain relative paths (no `..`, absolute paths,
   drive letters or backslash tricks); only regular files and folders are allowed (no links or
   devices); only LaTeX sources, bibliographies and figures are accepted; and entry count, unpacked

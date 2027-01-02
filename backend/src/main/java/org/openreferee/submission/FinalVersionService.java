@@ -25,9 +25,9 @@ import org.springframework.web.server.ResponseStatusException;
 
 /**
  * The final version of an accepted paper. Once the acceptance is released, the submitter uploads
- * the final PDF and, optionally, the LaTeX sources as one .zip or .tar.gz archive, then submits
- * them. Both pass the same security checks as any paper, and the archive is checked and scanned
- * entry by entry. The server never unpacks the archive to disk or compiles it.
+ * the final PDF and the LaTeX sources as one .zip or .tar.gz archive, then submits them; both are
+ * required. Both pass the same security checks as any paper, and the archive is checked and
+ * scanned entry by entry. The server never unpacks the archive to disk or compiles it.
  */
 @Service
 public class FinalVersionService {
@@ -118,21 +118,35 @@ public class FinalVersionService {
                 Map.of("file", "source", "sha256", sha256, "size", content.length, "entries", result.files()));
     }
 
-    /** Sends the final version to the editors. It can never be changed afterwards. */
+    /**
+     * Sends the final version to the editors. It needs both the final PDF and the source archive,
+     * and both are rescanned first, so a file that fails with current signatures is quarantined
+     * and the submission refused. It can never be changed afterwards.
+     */
     @Transactional
-    public void submit(long submissionId) {
+    public void submit(long submissionId) throws IOException {
         Submission s = submissions.get(submissionId);
         requireEditable(s);
-        FinalVersion f = finals.findById(s.getId()).filter(FinalVersion::hasFile)
-                .orElseThrow(() -> Errors.badRequest("The final PDF has not been uploaded"));
-        f.markSubmitted(Instant.now());
+        FinalVersion f = finals.findById(s.getId()).orElse(null);
+        if (f == null || !f.hasFile()) {
+            throw Errors.badRequest("The final PDF has not been uploaded");
+        }
+        if (!f.hasSource()) {
+            throw Errors.badRequest("The LaTeX source archive has not been uploaded");
+        }
+        try (InputStream pdf = submissions.openChecked(s, QuarantinedFile.Kind.FINAL_PAPER, f.getFileKey(),
+                        f.getFileName(), f.getFileSize(), f.getFileSha256());
+                InputStream source = submissions.openChecked(s, QuarantinedFile.Kind.SOURCE, f.getSourceKey(),
+                        f.getSourceName(), f.getSourceSize(), f.getSourceSha256())) {
+            f.markSubmitted(Instant.now());
+        }
         audit.record(AuditAction.FINAL_VERSION_SUBMITTED, s.getVenueId(), "SUBMISSION", s.getId(),
-                Map.of("sha256", f.getFileSha256(), "source", f.hasSource()));
+                Map.of("sha256", f.getFileSha256(), "sourceSha256", f.getSourceSha256()));
         String title = submissions.currentVersion(s).getTitle();
         for (AppUser editor : submissionAccess.handlingEditors(s)) {
             notifications.notify(editor, NotificationKind.FINAL_VERSION_RECEIVED, "Final version received: " + title,
-                    "The authors of \"%s\" (submission %d) have submitted the final version%s."
-                            .formatted(title, s.getId(), f.hasSource() ? " with its LaTeX sources" : ""),
+                    "The authors of \"%s\" (submission %d) have submitted the final version with its LaTeX sources."
+                            .formatted(title, s.getId()),
                     "/submissions/" + s.getId());
         }
     }
