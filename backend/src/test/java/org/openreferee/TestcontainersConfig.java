@@ -8,6 +8,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Primary;
 import org.springframework.test.context.DynamicPropertyRegistrar;
 import org.testcontainers.containers.GenericContainer;
+import org.testcontainers.containers.wait.strategy.Wait;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
 /** Real PostgreSQL and an S3-compatible store in containers, and a stand-in virus scanner. */
@@ -31,7 +32,10 @@ public class TestcontainersConfig {
 
     @Bean
     GenericContainer<?> s3() {
-        return new GenericContainer<>("adobe/s3mock:latest").withExposedPorts(9090);
+        // S3Mock answers HTTP several seconds after its port opens; wait for that, not for the port.
+        return new GenericContainer<>("adobe/s3mock:latest")
+                .withExposedPorts(9090)
+                .waitingFor(Wait.forHttp("/").forPort(9090).forStatusCode(200));
     }
 
     @Bean
