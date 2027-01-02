@@ -8,7 +8,11 @@ import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.stereotype.Component;
 
-/** Creates the configured administrator on start-up when no enabled administrator exists yet. */
+/**
+ * Creates the configured administrator on start-up when no enabled administrator exists yet. If
+ * every administrator is locked out, the configured one is unlocked instead, since nobody else
+ * could approve it.
+ */
 @Component
 public class BootstrapAdmin implements ApplicationRunner {
 
@@ -17,16 +21,22 @@ public class BootstrapAdmin implements ApplicationRunner {
     private final OpenRefereeProperties properties;
     private final AppUserRepository users;
     private final UserService userService;
+    private final AccountService accounts;
 
-    public BootstrapAdmin(OpenRefereeProperties properties, AppUserRepository users, UserService userService) {
+    public BootstrapAdmin(
+            OpenRefereeProperties properties, AppUserRepository users, UserService userService, AccountService accounts) {
         this.properties = properties;
         this.users = users;
         this.userService = userService;
+        this.accounts = accounts;
     }
 
     @Override
     public void run(ApplicationArguments args) {
         var bootstrap = properties.bootstrap();
+        if (bootstrap != null) {
+            accounts.unlockConfiguredAdmin(bootstrap.adminEmail());
+        }
         if (users.existsBySystemAdminTrueAndEnabledTrue()) {
             return;
         }

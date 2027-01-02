@@ -13,6 +13,9 @@ import { HomePage } from "./pages/HomePage";
 import { LoginPage } from "./pages/LoginPage";
 import { NotificationsPage } from "./pages/NotificationsPage";
 import { RegisterPage } from "./pages/RegisterPage";
+import { ConfirmRegistrationPage } from "./pages/ConfirmRegistrationPage";
+import { ForgotPasswordPage } from "./pages/ForgotPasswordPage";
+import { ResetPasswordPage } from "./pages/ResetPasswordPage";
 import { VenuePeoplePage } from "./pages/VenuePeoplePage";
 import { VenueSettingsPage } from "./pages/VenueSettingsPage";
 import { MyReviewsPage } from "./pages/review/MyReviewsPage";
@@ -31,6 +34,9 @@ export function App() {
           <Route element={<Layout />}>
             <Route path="/login" element={<LoginPage />} />
             <Route path="/register" element={<RegisterPage />} />
+            <Route path="/confirm-registration" element={<ConfirmRegistrationPage />} />
+            <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+            <Route path="/reset-password" element={<ResetPasswordPage />} />
             <Route path="/" element={<RequireAuth><HomePage /></RequireAuth>} />
             <Route path="/account" element={<RequireAuth><AccountPage /></RequireAuth>} />
             <Route path="/venues/:venueId/people" element={<RequireAuth><VenuePeoplePage /></RequireAuth>} />

@@ -9,16 +9,12 @@ import jakarta.servlet.http.Cookie;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.openreferee.IntegrationTest;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.TestPropertySource;
 
 /** With Spring Session on, as in production, a sign-in is stored in the database, not in memory. */
 @TestPropertySource(properties = "spring.autoconfigure.exclude=")
 class SessionPersistenceIntegrationTest extends IntegrationTest {
 
-    @Autowired
-    JdbcTemplate jdbc;
 
     @Test
     void signInsAreStoredInTheDatabase() throws Exception {

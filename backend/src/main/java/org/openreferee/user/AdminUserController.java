@@ -31,13 +31,19 @@ public class AdminUserController {
     private final UserService userService;
     private final AccessService access;
     private final VenueService venues;
+    private final AccountService accounts;
 
     public AdminUserController(
-            AppUserRepository users, UserService userService, AccessService access, VenueService venues) {
+            AppUserRepository users,
+            UserService userService,
+            AccessService access,
+            VenueService venues,
+            AccountService accounts) {
         this.users = users;
         this.userService = userService;
         this.access = access;
         this.venues = venues;
+        this.accounts = accounts;
     }
 
     @GetMapping
@@ -64,6 +70,17 @@ public class AdminUserController {
     public UserDto updateUser(@PathVariable long userId, @Valid @RequestBody UpdateUserRequest req) {
         long actorId = access.requireAdmin().id();
         AppUser user = userService.update(actorId, userId, req);
+        return UserDto.of(user, venues.rolesOfUsers(List.of(userId)).getOrDefault(userId, List.of()));
+    }
+
+    /**
+     * Approves the new password of a locked account and reopens it. The owner must first have set
+     * a new password with an emailed reset link, or an administrator must have set one.
+     */
+    @PostMapping("/{userId}/unlock")
+    public UserDto unlockUser(@PathVariable long userId) {
+        access.requireAdmin();
+        AppUser user = accounts.approveUnlock(userId);
         return UserDto.of(user, venues.rolesOfUsers(List.of(userId)).getOrDefault(userId, List.of()));
     }
 }

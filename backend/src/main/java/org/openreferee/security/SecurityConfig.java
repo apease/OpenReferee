@@ -50,7 +50,9 @@ public class SecurityConfig {
         http.csrf(csrf -> csrf.spa().csrfTokenRepository(csrfTokens))
                 .securityContext(ctx -> ctx.securityContextRepository(securityContextRepository()))
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/api/auth/login", "/api/auth/register", "/api/auth/csrf", "/actuator/health")
+                        .requestMatchers("/api/auth/login", "/api/auth/register", "/api/auth/register/confirm",
+                                "/api/auth/password-reset", "/api/auth/password-reset/confirm", "/api/auth/csrf",
+                                "/actuator/health")
                         .permitAll()
                         .requestMatchers("/actuator/**")
                         .denyAll()

@@ -16,6 +16,15 @@ services:
     ports:
       - "127.0.0.1:${OPENREFEREE_APP_PORT:-8080}:8080"
     restart: unless-stopped
+    # Nothing in the image is writable; uploads in progress are spooled to a noexec tmpfs.
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m,noexec,nosuid,nodev
+      - /app/uploads-tmp:size=1g,mode=0700,uid=10001,noexec,nosuid,nodev
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
     depends_on:
       postgres:
         condition: service_healthy
@@ -23,6 +32,7 @@ services:
         condition: service_started
     environment:
       SPRING_PROFILES_ACTIVE: prod
+      OPENREFEREE_UPLOAD_TMP: /app/uploads-tmp
       DATABASE_URL: jdbc:postgresql://postgres:5432/openreferee
       DATABASE_USER: openreferee
       DATABASE_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
@@ -64,6 +74,10 @@ services:
     restart: unless-stopped
     environment:
       CLAMD_CONF_StreamMaxLength: 60M
+      CLAMD_CONF_AlertEncrypted: "yes"
+      CLAMD_CONF_AlertBrokenExecutables: "yes"
+      CLAMD_CONF_HeuristicAlerts: "yes"
+      CLAMD_CONF_PhishingScanURLs: "yes"
     volumes:
       - clamdb:/var/lib/clamav
 

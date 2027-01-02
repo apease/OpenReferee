@@ -23,6 +23,24 @@ public final class AuthDtos {
 
     public record ChangePasswordRequest(@NotBlank String currentPassword, @NotBlank String newPassword) {}
 
+    /** Finishes a registration with the emailed link's token and the password chosen then. */
+    public record ConfirmRegistrationRequest(@NotBlank @Size(max = 100) String token, @NotBlank String password) {}
+
+    public record PasswordResetRequest(@NotBlank @Email @Size(max = 320) String email) {}
+
+    public record CompletePasswordResetRequest(@NotBlank @Size(max = 100) String token, @NotBlank String newPassword) {}
+
+    /**
+     * The outcome of a password reset.
+     *
+     * @param approvalRequired true if the account is locked, so an administrator must approve the
+     *     new password before it can be used
+     */
+    public record PasswordResetResultDto(boolean approvalRequired) {}
+
+    /** A message for the user, for requests whose outcome is deliberately the same for everyone. */
+    public record NoticeDto(String message) {}
+
     public record CsrfTokenDto(String headerName, String token) {}
 
     public record VenueRoleDto(

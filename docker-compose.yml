@@ -25,6 +25,10 @@ services:
     image: clamav/clamav:stable
     environment:
       CLAMD_CONF_StreamMaxLength: 60M
+      CLAMD_CONF_AlertEncrypted: "yes"
+      CLAMD_CONF_AlertBrokenExecutables: "yes"
+      CLAMD_CONF_HeuristicAlerts: "yes"
+      CLAMD_CONF_PhishingScanURLs: "yes"
     ports:
       - "3310:3310"
     volumes:

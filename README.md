@@ -85,10 +85,12 @@ Outside development, create the first administrator by setting `OPENREFEREE_ADMI
 | `MAIL_USERNAME`, `MAIL_PASSWORD` | empty | SMTP credentials, if needed |
 | `MAIL_FROM` | `OpenReferee <no-reply@openreferee.local>` | Sender address |
 | `OPENREFEREE_PUBLIC_URL` | `http://localhost:5173` | Base of links in emails, including any base path |
+| `OPENREFEREE_UPLOAD_TMP` | `$TMPDIR/openreferee-uploads` | The only directory uploads in progress are written to; created owner-only |
 | `OPENREFEREE_BASE_PATH` | empty | Serve under a path such as `/openreferee`; also needed when building the frontend (see [operations](docs/operations.md#serving-under-a-path)) |
 
 clamd's `StreamMaxLength` must be at least the 50 MB upload limit. If clamd cannot be reached,
-uploads are refused rather than stored unscanned.
+uploads are refused rather than stored unscanned, and downloads are refused rather than served
+unscanned. The `prod` profile will not start with virus scanning disabled.
 
 ## Tests
 
@@ -111,6 +113,13 @@ cd frontend && npm run gen:api && npm run build
 
 - Sign-in is by email and password, with a session cookie. State-changing requests must echo
   the `XSRF-TOKEN` cookie in an `X-XSRF-TOKEN` header; the generated client does this.
+- Registering emails a confirmation link; the account is created only when the link is used
+  with the password chosen at registration. Registration and password-reset requests answer the
+  same whether or not an account exists.
+- Three failed sign-ins in a row lock an account, and the administrators are emailed. The owner
+  reopens it by setting a new password from an emailed reset link, which an administrator then
+  approves. A locked account answers like a wrong password. See
+  [operations](docs/operations.md#locked-accounts).
 - Administrator is a system-wide flag. Editor, reviewer and author (`SUBMITTER` in the API) are roles held per venue.
 - Every request reloads the user from the database, so disabling an account or removing a role
   takes effect immediately. All access checks go through `AccessService`.
@@ -146,13 +155,26 @@ cd frontend && npm run gen:api && npm run build
 
 - A paper is drafted, given its PDF, then submitted. Submitting fixes that version for good: the
   database refuses to replace its file or delete it. A revision (phase 4) is a new version.
-- Uploads must be PDFs of at most 50 MB and pass the ClamAV scan. Rejected uploads are audited.
+- Uploads must be PDFs of at most 50 MB, pass the ClamAV scan and contain no active content
+  (JavaScript, launch actions, attached files and the like). A file that fails is quarantined,
+  and the paper's editors are emailed who uploaded it, when, from which address, and its SHA-256.
+  Stored files are scanned again before every download. See
+  [operations](docs/operations.md#uploads-and-quarantine).
 - Drafts are private to the submitter. Editors see a venue's papers once submitted, except papers
   they submitted or are listed as an author of; that conflict of interest bars administrators too.
 - Downloads go through the API, which checks access each time and serves the file under a neutral
   name, since the uploaded file name may identify the authors.
 - Each venue chooses double-blind (the default), single-blind or open review. For double-blind
   venues, authors are reminded to remove identifying details from the PDF itself.
+
+## Final versions
+
+- Once an acceptance is released, the submitter uploads the final PDF and, optionally, the LaTeX
+  sources as one .zip or .tar.gz archive, then submits them; the editors are notified. Submitted
+  final versions cannot be changed.
+- Archives may hold only LaTeX sources, bibliographies and figures (no hidden files, programs,
+  links or nested archives), up to 50 MB packed and 500 MB unpacked. Every entry is scanned and
+  checked, in memory; nothing is unpacked to disk, and **the server never compiles LaTeX**.
 
 ## Review
 

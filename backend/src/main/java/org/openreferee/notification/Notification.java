@@ -54,10 +54,14 @@ public class Notification {
         this.nextAttemptAt = this.createdAt;
     }
 
+    /** Records a successful send. A secret link is dropped from the queue once it has gone out. */
     public void markSent(Instant when) {
         this.sentAt = when;
         this.attempts++;
         this.lastError = null;
+        if (kind.carriesSecret()) {
+            this.link = null;
+        }
     }
 
     /** Records a failed send and schedules a retry with exponential backoff, or gives up. */

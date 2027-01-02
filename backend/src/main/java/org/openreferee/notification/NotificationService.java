@@ -51,6 +51,21 @@ public class NotificationService {
         }
     }
 
+    /**
+     * Sends an email that never appears in any inbox, for messages carrying a secret link: someone
+     * signed in to the account must not be able to read a reset link meant for its owner.
+     */
+    @Transactional
+    public void emailOnly(String email, NotificationKind kind, String subject, String body, String path) {
+        notifications.save(new Notification(null, AppUser.normalizeEmail(email), kind, subject, body, path));
+    }
+
+    /** Notifies every enabled administrator. */
+    @Transactional
+    public void notifyAdmins(NotificationKind kind, String subject, String body, String path) {
+        users.findBySystemAdminTrueAndEnabledTrue().forEach(admin -> notify(admin, kind, subject, body, path));
+    }
+
     /** The absolute address of a page in the app, for use in email. */
     public String url(String path) {
         String base = properties.publicUrl() == null ? "" : properties.publicUrl().replaceAll("/+$", "");

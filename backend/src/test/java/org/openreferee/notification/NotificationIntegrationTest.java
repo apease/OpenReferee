@@ -49,7 +49,8 @@ class NotificationIntegrationTest extends WorkflowTest {
         sendMail();
         assertThat(mail.to(author.email())).as("not retried before its backoff ends").isEmpty();
         mailer.sendDue(Instant.now().plus(2, ChronoUnit.MINUTES));
-        assertThat(mail.to(author.email())).hasSize(1);
+        assertThat(mail.to(author.email())).filteredOn(m -> m.getSubject().startsWith("Submission received"))
+                .hasSize(1);
         assertThat(row(author.email(), "SUBMISSION_RECEIVED").get("sent_at")).isNotNull();
     }
 

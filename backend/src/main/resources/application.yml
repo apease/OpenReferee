@@ -57,8 +57,8 @@ openreferee:
   jobs:
     enabled: true
   security:
-    max-failed-logins-per-email: 5
-    max-failed-logins-per-address: 50
+    max-failed-logins-per-address: 20
+    failed-logins-before-lock: 3
     failed-login-window: 15m
   bootstrap:
     admin-email: ${OPENREFEREE_ADMIN_EMAIL:}
@@ -74,6 +74,10 @@ openreferee:
     create-bucket: ${S3_CREATE_BUCKET:false}
   uploads:
     max-size: 50MB
+    # The only place uploaded content touches the file system: the servlet container's multipart
+    # spool. Mount it noexec in production (see docs/operations.md).
+    temp-dir: ${OPENREFEREE_UPLOAD_TMP:${java.io.tmpdir}/openreferee-uploads}
+    source-max-size: 50MB
   virus-scan:
     enabled: true
     host: ${CLAMD_HOST:localhost}

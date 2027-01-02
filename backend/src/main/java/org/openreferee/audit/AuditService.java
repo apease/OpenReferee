@@ -107,7 +107,8 @@ public class AuditService {
         return auth != null && auth.getPrincipal() instanceof AppUserPrincipal p ? p : null;
     }
 
-    private static String clientAddress() {
+    /** The address of the client making the current request, or null outside a request. */
+    public static String clientAddress() {
         if (RequestContextHolder.getRequestAttributes() instanceof ServletRequestAttributes attrs) {
             HttpServletRequest request = attrs.getRequest();
             return request.getRemoteAddr();

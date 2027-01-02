@@ -1,34 +1,36 @@
 import { useState, type FormEvent } from "react";
-import { Link, useNavigate } from "react-router";
+import { Link } from "react-router";
 import { api, errorMessage } from "../api/client";
-import { useAuth } from "../auth";
 import { ErrorMessage } from "../components/ErrorMessage";
 
+/** Starts a registration; the account is created from the emailed link. */
 export function RegisterPage() {
-  const { setMe } = useAuth();
-  const navigate = useNavigate();
   const [form, setForm] = useState({ email: "", displayName: "", password: "" });
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
     setBusy(true);
     setError(null);
-    const created = await api.POST("/api/auth/register", { body: form });
-    if (!created.data) {
-      setBusy(false);
-      setError(errorMessage(created.error, created.response));
-      return;
-    }
-    const login = await api.POST("/api/auth/login", { body: { email: form.email, password: form.password } });
+    const { data, error, response } = await api.POST("/api/auth/register", { body: form });
     setBusy(false);
-    if (login.data) {
-      setMe(login.data);
-      navigate("/", { replace: true });
-    } else {
-      navigate("/login");
-    }
+    if (data) setNotice(data.message);
+    else setError(errorMessage(error, response));
+  }
+
+  if (notice) {
+    return (
+      <section className="narrow">
+        <h1>Check your email</h1>
+        <p>{notice}</p>
+        <p>
+          Open the link in the message and enter the password you just chose to finish creating your account. The
+          link expires in 24 hours.
+        </p>
+      </section>
+    );
   }
 
   return (

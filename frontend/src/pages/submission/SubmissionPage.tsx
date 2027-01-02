@@ -175,6 +175,25 @@ export function SubmissionPage() {
         </tbody>
       </table>
 
+      {(p.uploadFinal || s.finalVersion) && (
+        <FinalVersionPanel s={s} onUpload={(part, file) => act(api.POST(
+          part === "file" ? "/api/submissions/{submissionId}/final/file" : "/api/submissions/{submissionId}/final/source",
+          {
+            ...path,
+            body: { file: "" },
+            bodySerializer: () => {
+              const fd = new FormData();
+              fd.append("file", file);
+              return fd;
+            },
+          },
+        ))} onSubmit={() => {
+          if (confirm("Submit the final version? It cannot be changed afterwards.")) {
+            void act(api.POST("/api/submissions/{submissionId}/final/submit", path));
+          }
+        }} />
+      )}
+
       {p.handle && <ReviewPanel submissionId={s.id} status={s.status} onChange={() => void load()} />}
 
       {p.handle && (
@@ -231,7 +250,89 @@ export function SubmissionPage() {
   );
 }
 
-function UploadForm({ hasFile, onUpload }: { hasFile: boolean; onUpload: (file: File) => Promise<void> }) {
+/** The final version of an accepted paper: its PDF and an optional LaTeX source archive. */
+function FinalVersionPanel({
+  s,
+  onUpload,
+  onSubmit,
+}: {
+  s: Submission;
+  onUpload: (part: "file" | "source", file: File) => Promise<void>;
+  onSubmit: () => void;
+}) {
+  const f = s.finalVersion;
+  const editable = s.permissions.uploadFinal;
+  return (
+    <>
+      <h2>Final version</h2>
+      {editable && (
+        <p className="hint">
+          Upload the final PDF and, if you wrote the paper in LaTeX, its sources as one .zip or .tar.gz archive
+          (.tex, .bib, .sty, .cls and figure files; no hidden files, programs or nested archives). Every file is
+          virus-checked. The sources are kept for the editors and are never compiled on the server.
+        </p>
+      )}
+      <table>
+        <tbody>
+          <tr>
+            <th scope="row">PDF</th>
+            <td>
+              {f?.fileName ? (
+                <a href={apiUrl(`/api/submissions/${s.id}/final/file`)}>{f.fileName}</a>
+              ) : (
+                "Not uploaded"
+              )}
+            </td>
+            <td>{formatBytes(f?.fileSize ?? null)}</td>
+          </tr>
+          <tr>
+            <th scope="row">LaTeX sources</th>
+            <td>
+              {f?.sourceName ? (
+                <a href={apiUrl(`/api/submissions/${s.id}/final/source`)}>{f.sourceName}</a>
+              ) : (
+                "Not uploaded"
+              )}
+            </td>
+            <td>
+              {formatBytes(f?.sourceSize ?? null)}
+              {f?.sourceFiles != null && <> &middot; {f.sourceFiles} files</>}
+            </td>
+          </tr>
+        </tbody>
+      </table>
+      {f?.submittedAt && <p>Submitted {formatDate(f.submittedAt)}.</p>}
+      {editable && (
+        <>
+          <UploadForm hasFile={f?.fileName != null} onUpload={(file) => onUpload("file", file)} />
+          <UploadForm
+            hasFile={f?.sourceName != null}
+            what="source archive"
+            accept=".zip,.tar.gz,.tgz,application/zip,application/gzip"
+            onUpload={(file) => onUpload("source", file)}
+          />
+          <div className="actions">
+            <button type="button" disabled={!f?.fileName} onClick={onSubmit}>
+              Submit final version
+            </button>
+          </div>
+        </>
+      )}
+    </>
+  );
+}
+
+function UploadForm({
+  hasFile,
+  onUpload,
+  what = "PDF",
+  accept = "application/pdf,.pdf",
+}: {
+  hasFile: boolean;
+  onUpload: (file: File) => Promise<void>;
+  what?: string;
+  accept?: string;
+}) {
   const [file, setFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -248,8 +349,8 @@ function UploadForm({ hasFile, onUpload }: { hasFile: boolean; onUpload: (file: 
   return (
     <form onSubmit={submit} className="inline">
       <label>
-        {hasFile ? "Replace the PDF" : "Upload the PDF"} <span className="hint">(up to 50 MB)</span>
-        <input type="file" accept="application/pdf,.pdf" required onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
+        {hasFile ? `Replace the ${what}` : `Upload the ${what}`} <span className="hint">(up to 50 MB)</span>
+        <input type="file" accept={accept} required onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
       </label>
       <button type="submit" disabled={busy || !file}>
         {busy ? "Uploading and scanning..." : "Upload"}

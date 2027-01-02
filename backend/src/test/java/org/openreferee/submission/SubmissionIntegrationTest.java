@@ -19,16 +19,12 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.openreferee.IntegrationTest;
 import org.openreferee.TestcontainersConfig;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
-import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.mock.web.MockMultipartFile;
 
 class SubmissionIntegrationTest extends IntegrationTest {
 
-    @Autowired
-    JdbcTemplate jdbc;
 
     /** A user with a draft in an open venue, plus an editor of that venue. */
     record Fixture(long venueId, String submitter, MockHttpSession submitterSession, long submissionId,
@@ -126,10 +122,10 @@ class SubmissionIntegrationTest extends IntegrationTest {
         upload(f, new byte[0]).andExpect(status().isBadRequest());
         byte[] infected = ("%PDF-1.4\n" + TestcontainersConfig.MALWARE_MARKER).getBytes(StandardCharsets.US_ASCII);
         upload(f, infected).andExpect(status().isUnprocessableContent());
-        Integer rejections = jdbc.queryForObject(
-                "select count(*) from audit_event where action = 'FILE_REJECTED' and target_id = ?",
+        Integer quarantined = jdbc.queryForObject(
+                "select count(*) from audit_event where action = 'FILE_QUARANTINED' and target_id = ?",
                 Integer.class, f.submissionId());
-        assertThat(rejections).isEqualTo(1);
+        assertThat(quarantined).isEqualTo(1);
         mvc.perform(get("/api/submissions/" + f.submissionId()).session(f.submitterSession()))
                 .andExpect(jsonPath("$.versions[0].fileName").isEmpty());
     }

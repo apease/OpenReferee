@@ -22,9 +22,6 @@ public abstract class WorkflowTest extends IntegrationTest {
             Map.of("originality", 4, "soundness", 3, "clarity", 5, "relevance", 4);
 
     @Autowired
-    protected JdbcTemplate jdbc;
-
-    @Autowired
     protected CapturingMailSender mail;
 
     @Autowired
