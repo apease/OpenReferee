@@ -1,5 +1,6 @@
 package org.openreferee.submission;
 
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.time.Instant;
@@ -17,11 +18,12 @@ import org.openreferee.common.OpenRefereeProperties;
 import org.openreferee.file.FileStorage;
 import org.openreferee.notification.NotificationKind;
 import org.openreferee.notification.NotificationService;
-import org.openreferee.file.VirusScanner;
+import org.openreferee.file.UploadScreening;
 import org.openreferee.security.AccessService;
 import org.openreferee.security.AppUserPrincipal;
 import org.openreferee.submission.SubmissionDtos.AuthorDto;
 import org.openreferee.submission.SubmissionDtos.AuthorInput;
+import org.openreferee.submission.SubmissionDtos.FinalVersionDto;
 import org.openreferee.submission.SubmissionDtos.PaperVersionDto;
 import org.openreferee.submission.SubmissionDtos.SubmissionDto;
 import org.openreferee.submission.SubmissionDtos.SubmissionPermissionsDto;
@@ -61,7 +63,9 @@ public class SubmissionService {
     private final AccessService access;
     private final AuditService audit;
     private final FileStorage storage;
-    private final VirusScanner scanner;
+    private final UploadScreening screening;
+    private final QuarantineService quarantine;
+    private final FinalVersionRepository finals;
     private final OpenRefereeProperties properties;
     private final NotificationService notifications;
     private final TrackRepository tracks;
@@ -77,7 +81,9 @@ public class SubmissionService {
             AccessService access,
             AuditService audit,
             FileStorage storage,
-            VirusScanner scanner,
+            UploadScreening screening,
+            QuarantineService quarantine,
+            FinalVersionRepository finals,
             OpenRefereeProperties properties,
             NotificationService notifications,
             TrackRepository tracks) {
@@ -91,7 +97,9 @@ public class SubmissionService {
         this.access = access;
         this.audit = audit;
         this.storage = storage;
-        this.scanner = scanner;
+        this.screening = screening;
+        this.quarantine = quarantine;
+        this.finals = finals;
         this.properties = properties;
         this.notifications = notifications;
         this.tracks = tracks;
@@ -158,7 +166,8 @@ public class SubmissionService {
 
     /**
      * Attaches the PDF to the current, unsubmitted version, replacing any earlier upload. The file
-     * must be a PDF within the size limit and pass the virus scan.
+     * must be a PDF within the size limit and pass the security checks ({@link UploadScreening}).
+     * A file that looks malicious is quarantined and the editors are alerted.
      */
     @Transactional
     public Submission uploadFile(long submissionId, MultipartFile file) throws IOException {
@@ -168,49 +177,88 @@ public class SubmissionService {
         if (v.isSubmitted()) {
             throw Errors.conflict("This version has been submitted and its file cannot be changed");
         }
-        long max = properties.uploads().maxSize().toBytes();
-        if (file.isEmpty()) {
-            throw Errors.badRequest("The file is empty");
-        }
-        if (file.getSize() > max) {
-            throw new ResponseStatusException(HttpStatus.CONTENT_TOO_LARGE, "The file is larger than the limit");
-        }
-        try (InputStream in = file.getInputStream()) {
-            if (!PdfFiles.looksLikePdf(in)) {
-                throw new ResponseStatusException(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "The file must be a PDF");
-            }
-        }
-        VirusScanner.Result scan;
-        try (InputStream in = file.getInputStream()) {
-            scan = scanner.scan(in);
-        } catch (IOException e) {
-            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
-                    "The virus scanner is unavailable; please try again later", e);
-        }
-        if (!scan.clean()) {
-            audit.recordIndependently(user.id(), user.email(), AuditAction.FILE_REJECTED, s.getVenueId(),
-                    "SUBMISSION", s.getId(), false, Map.of("signature", scan.signature()));
-            throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_CONTENT,
-                    "The file was rejected by the virus scanner");
-        }
-        String sha256;
-        try (InputStream in = file.getInputStream()) {
-            sha256 = PdfFiles.sha256(in);
-        }
-        String key = "submissions/%d/v%d/%s.pdf".formatted(s.getId(), v.getVersionNo(), UUID.randomUUID());
-        try (InputStream in = file.getInputStream()) {
-            storage.put(key, in, file.getSize(), "application/pdf");
-        }
-        String previous = v.getFileKey();
         String name = PdfFiles.cleanFileName(file.getOriginalFilename());
-        v.setFile(key, name, file.getSize(), sha256);
+        byte[] content = checkedPdf(s, file, name, QuarantinedFile.Kind.PAPER, user);
+        String sha256 = PdfFiles.sha256(content);
+        String key = "submissions/%d/v%d/%s.pdf".formatted(s.getId(), v.getVersionNo(), UUID.randomUUID());
+        storage.put(key, new ByteArrayInputStream(content), content.length, "application/pdf");
+        String previous = v.getFileKey();
+        v.setFile(key, name, content.length, sha256);
         versions.flush();
         if (previous != null) {
             storage.delete(previous);
         }
         audit.record(AuditAction.FILE_UPLOADED, s.getVenueId(), "SUBMISSION", s.getId(),
-                Map.of("version", v.getVersionNo(), "sha256", sha256, "size", file.getSize()));
+                Map.of("version", v.getVersionNo(), "sha256", sha256, "size", content.length));
         return s;
+    }
+
+    /**
+     * Reads an uploaded PDF and screens it, returning its content only if it is clean. Rejected
+     * files are refused with the reason; suspicious ones are quarantined first.
+     */
+    byte[] checkedPdf(Submission s, MultipartFile file, String name, QuarantinedFile.Kind kind,
+            AppUserPrincipal user) throws IOException {
+        if (file.isEmpty()) {
+            throw Errors.badRequest("The file is empty");
+        }
+        if (file.getSize() > properties.uploads().maxSize().toBytes()) {
+            throw new ResponseStatusException(HttpStatus.CONTENT_TOO_LARGE, "The file is larger than the limit");
+        }
+        byte[] content = file.getBytes();
+        UploadScreening.Verdict verdict;
+        try {
+            verdict = screening.screenPdf(content);
+        } catch (IOException e) {
+            throw scannerUnavailable(e);
+        }
+        return passOrQuarantine(s, verdict, content, name, kind, user, HttpStatus.UNSUPPORTED_MEDIA_TYPE);
+    }
+
+    /** Returns the content if the verdict is clean; otherwise refuses it, quarantining it if suspicious. */
+    byte[] passOrQuarantine(Submission s, UploadScreening.Verdict verdict, byte[] content, String name,
+            QuarantinedFile.Kind kind, AppUserPrincipal user, HttpStatus rejectedStatus) throws IOException {
+        switch (verdict.outcome()) {
+            case CLEAN -> {
+                return content;
+            }
+            case REJECTED -> throw new ResponseStatusException(rejectedStatus, verdict.reason());
+            default -> {
+                AppUser uploader = users.findById(user.id()).orElseThrow();
+                quarantine.quarantineUpload(s, kind, content, name, verdict.reason(), uploader);
+                throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_CONTENT,
+                        "The file failed the security checks and has been quarantined for the editors to review ("
+                                + verdict.reason() + "). Please upload a clean file.");
+            }
+        }
+    }
+
+    static ResponseStatusException scannerUnavailable(IOException e) {
+        return new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
+                "The virus scanner is unavailable; please try again later", e);
+    }
+
+    /**
+     * Opens a stored file for download after rescanning it with the virus scanner's current
+     * signatures. A file that now fails is quarantined and refused; if the scanner is unavailable
+     * nothing is served.
+     */
+    InputStream openChecked(Submission s, QuarantinedFile.Kind kind, String key, String name, long size,
+            String sha256) {
+        if (quarantine.isQuarantined(key)) {
+            throw Errors.conflict("This file has been quarantined and cannot be downloaded");
+        }
+        UploadScreening.Verdict verdict;
+        try (InputStream in = storage.get(key)) {
+            verdict = screening.rescan(in);
+        } catch (IOException e) {
+            throw scannerUnavailable(e);
+        }
+        if (!verdict.clean()) {
+            quarantine.quarantineStored(s, kind, key, name, size, sha256, verdict.reason());
+            throw Errors.conflict("This file failed a virus scan and has been quarantined; the editors have been told");
+        }
+        return storage.get(key);
     }
 
     /** Sends the current version to the editors. It can never be changed afterwards. */
@@ -320,9 +368,11 @@ public class SubmissionService {
         if (!v.hasFile()) {
             throw Errors.notFound("File");
         }
+        InputStream in = openChecked(s, QuarantinedFile.Kind.PAPER, v.getFileKey(), v.getFileName(),
+                v.getFileSize(), v.getFileSha256());
         audit.record(AuditAction.FILE_DOWNLOADED, s.getVenueId(), "SUBMISSION", s.getId(),
                 Map.of("version", versionNo));
-        return storage.get(v.getFileKey());
+        return in;
     }
 
     @Transactional
@@ -398,13 +448,16 @@ public class SubmissionService {
         boolean owner = submissionAccess.isOwner(s, user);
         boolean ownerCanEdit = owner && !current.isSubmitted();
         boolean editor = submissionAccess.mayEdit(s, user);
+        FinalVersion finalVersion = finals.findById(s.getId()).orElse(null);
         var permissions = new SubmissionPermissionsDto(
                 ownerCanEdit || editor,
                 ownerCanEdit,
                 ownerCanEdit,
                 owner && s.getStatus() == SubmissionStatus.DRAFT,
                 editor && s.getStatus() == SubmissionStatus.SUBMITTED,
-                editor);
+                editor,
+                owner && s.getStatus() == SubmissionStatus.ACCEPTED
+                        && (finalVersion == null || !finalVersion.isSubmitted()));
         return new SubmissionDto(
                 s.getId(),
                 VenueDto.of(venue),
@@ -418,6 +471,7 @@ public class SubmissionService {
                 s.getSubmittedAt(),
                 authors.findBySubmissionIdOrderByPositionAsc(s.getId()).stream().map(AuthorDto::of).toList(),
                 all.stream().map(PaperVersionDto::of).toList(),
+                finalVersion == null ? null : FinalVersionDto.of(finalVersion),
                 permissions);
     }
 

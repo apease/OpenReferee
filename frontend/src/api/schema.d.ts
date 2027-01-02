@@ -244,6 +244,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/submissions/{submissionId}/final/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["submitFinalVersion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/submissions/{submissionId}/final/source": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["downloadFinalSource"];
+        put?: never;
+        post: operations["uploadFinalSource"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/submissions/{submissionId}/final/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["downloadFinalFile"];
+        put?: never;
+        post: operations["uploadFinalFile"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/submissions/{submissionId}/file": {
         parameters: {
             query?: never;
@@ -372,6 +420,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/auth/register/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["confirmRegistration"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/auth/password": {
         parameters: {
             query?: never;
@@ -382,6 +446,38 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["changePassword"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/password-reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["requestPasswordReset"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/password-reset/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["completePasswordReset"];
         delete?: never;
         options?: never;
         head?: never;
@@ -494,6 +590,22 @@ export interface paths {
         get: operations["listUsers"];
         put?: never;
         post: operations["createUser"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/users/{userId}/unlock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["unlockUser"];
         delete?: never;
         options?: never;
         head?: never;
@@ -863,6 +975,20 @@ export interface components {
             affiliation: string;
             corresponding: boolean;
         };
+        FinalVersionDto: {
+            fileName: string | null;
+            /** Format: int64 */
+            fileSize: number | null;
+            fileSha256: string | null;
+            sourceName: string | null;
+            /** Format: int64 */
+            sourceSize: number | null;
+            sourceSha256: string | null;
+            /** Format: int32 */
+            sourceFiles: number | null;
+            /** Format: date-time */
+            submittedAt: string | null;
+        };
         PaperVersionDto: {
             /** Format: int32 */
             versionNo: number;
@@ -907,6 +1033,7 @@ export interface components {
             submittedAt: string | null;
             authors: components["schemas"]["AuthorDto"][];
             versions: components["schemas"]["PaperVersionDto"][];
+            finalVersion: components["schemas"]["FinalVersionDto"];
             permissions: components["schemas"]["SubmissionPermissionsDto"];
         };
         SubmissionPermissionsDto: {
@@ -916,6 +1043,7 @@ export interface components {
             delete: boolean;
             startScreening: boolean;
             handle: boolean;
+            uploadFinal: boolean;
         };
         VenueDto: {
             /** Format: int64 */
@@ -1199,6 +1327,13 @@ export interface components {
             displayName: string;
             password: string;
         };
+        NoticeDto: {
+            message: string;
+        };
+        ConfirmRegistrationRequest: {
+            token: string;
+            password: string;
+        };
         UserDto: {
             /** Format: int64 */
             id: number;
@@ -1209,6 +1344,10 @@ export interface components {
             /** Format: date-time */
             createdAt: string;
             venueRoles: components["schemas"]["UserVenueRoleDto"][];
+            /** Format: date-time */
+            lockedAt: string | null;
+            /** Format: date-time */
+            unlockRequestedAt: string | null;
         };
         UserVenueRoleDto: {
             /** Format: int64 */
@@ -1220,6 +1359,17 @@ export interface components {
         ChangePasswordRequest: {
             currentPassword: string;
             newPassword: string;
+        };
+        PasswordResetRequest: {
+            /** Format: email */
+            email: string;
+        };
+        CompletePasswordResetRequest: {
+            token: string;
+            newPassword: string;
+        };
+        PasswordResetResultDto: {
+            approvalRequired: boolean;
         };
         LoginRequest: {
             email: string;
@@ -1354,7 +1504,7 @@ export interface components {
             /** Format: int64 */
             id: number;
             /** @enum {string} */
-            kind: "SUBMISSION_RECEIVED" | "REVISION_RECEIVED" | "NEW_SUBMISSION" | "REVIEW_INVITATION" | "INVITATION_CANCELLED" | "DEADLINE_CHANGED" | "INVITATION_RESPONSE" | "REVIEW_SUBMITTED" | "REVIEW_REMINDER" | "REVIEW_OVERDUE" | "DECISION";
+            kind: "SUBMISSION_RECEIVED" | "REVISION_RECEIVED" | "NEW_SUBMISSION" | "REVIEW_INVITATION" | "INVITATION_CANCELLED" | "DEADLINE_CHANGED" | "INVITATION_RESPONSE" | "REVIEW_SUBMITTED" | "REVIEW_REMINDER" | "REVIEW_OVERDUE" | "DECISION" | "FILE_QUARANTINED" | "REGISTRATION_LINK" | "REGISTRATION_EXISTS" | "PASSWORD_RESET_LINK" | "ACCOUNT_LOCKED" | "ACCOUNT_UNLOCK_REQUESTED" | "ACCOUNT_UNLOCKED" | "FINAL_VERSION_RECEIVED";
             subject: string;
             body: string;
             link: string | null;
@@ -1441,7 +1591,7 @@ export interface components {
             actorId: number | null;
             actorEmail: string | null;
             /** @enum {string} */
-            action: "BOOTSTRAP_ADMIN" | "LOGIN" | "LOGIN_FAILED" | "LOGOUT" | "USER_REGISTERED" | "USER_CREATED" | "USER_UPDATED" | "PASSWORD_CHANGED" | "VENUE_CREATED" | "VENUE_UPDATED" | "ROLE_GRANTED" | "ROLE_REVOKED" | "SUBMISSION_CREATED" | "SUBMISSION_UPDATED" | "SUBMISSION_DELETED" | "SUBMISSION_SUBMITTED" | "SUBMISSION_STATUS_CHANGED" | "FILE_UPLOADED" | "FILE_REJECTED" | "FILE_DOWNLOADED" | "CONFLICT_DECLARED" | "CONFLICT_REMOVED" | "REVIEW_ROUND_STARTED" | "REVIEWER_INVITED" | "INVITATION_ACCEPTED" | "INVITATION_DECLINED" | "INVITATION_CANCELLED" | "REVIEW_DEADLINE_CHANGED" | "REVIEW_SUBMITTED" | "REVIEW_ROUND_CLOSED" | "DECISION_RECORDED" | "DECISION_UPDATED" | "DECISIONS_RELEASED" | "TRACK_CREATED" | "TRACK_UPDATED" | "TRACK_DELETED" | "BULK_ASSIGNMENT" | "MAIL_RETRIED" | "ADMIN_OVERRIDE" | "VIEW_AS_STARTED" | "VIEW_AS_ENDED";
+            action: "BOOTSTRAP_ADMIN" | "LOGIN" | "LOGIN_FAILED" | "LOGOUT" | "USER_REGISTERED" | "USER_CREATED" | "USER_UPDATED" | "PASSWORD_CHANGED" | "VENUE_CREATED" | "VENUE_UPDATED" | "ROLE_GRANTED" | "ROLE_REVOKED" | "SUBMISSION_CREATED" | "SUBMISSION_UPDATED" | "SUBMISSION_DELETED" | "SUBMISSION_SUBMITTED" | "SUBMISSION_STATUS_CHANGED" | "FILE_UPLOADED" | "FILE_REJECTED" | "FILE_QUARANTINED" | "FILE_DOWNLOADED" | "CONFLICT_DECLARED" | "CONFLICT_REMOVED" | "REVIEW_ROUND_STARTED" | "REVIEWER_INVITED" | "INVITATION_ACCEPTED" | "INVITATION_DECLINED" | "INVITATION_CANCELLED" | "REVIEW_DEADLINE_CHANGED" | "REVIEW_SUBMITTED" | "REVIEW_ROUND_CLOSED" | "DECISION_RECORDED" | "DECISION_UPDATED" | "DECISIONS_RELEASED" | "TRACK_CREATED" | "TRACK_UPDATED" | "TRACK_DELETED" | "BULK_ASSIGNMENT" | "MAIL_RETRIED" | "ADMIN_OVERRIDE" | "VIEW_AS_STARTED" | "VIEW_AS_ENDED" | "REGISTRATION_REQUESTED" | "PASSWORD_RESET_REQUESTED" | "PASSWORD_RESET" | "ACCOUNT_LOCKED" | "ACCOUNT_UNLOCKED" | "FINAL_VERSION_UPLOADED" | "FINAL_VERSION_SUBMITTED";
             /** Format: int64 */
             venueId: number | null;
             targetType: string | null;
@@ -2063,6 +2213,130 @@ export interface operations {
             };
         };
     };
+    submitFinalVersion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                submissionId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SubmissionDto"];
+                };
+            };
+        };
+    };
+    downloadFinalSource: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                submissionId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": string;
+                };
+            };
+        };
+    };
+    uploadFinalSource: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                submissionId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SubmissionDto"];
+                };
+            };
+        };
+    };
+    downloadFinalFile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                submissionId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                };
+            };
+        };
+    };
+    uploadFinalFile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                submissionId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SubmissionDto"];
+                };
+            };
+        };
+    };
     uploadSubmissionFile: {
         parameters: {
             query?: never;
@@ -2309,6 +2583,30 @@ export interface operations {
             };
         };
         responses: {
+            /** @description Accepted */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["NoticeDto"];
+                };
+            };
+        };
+    };
+    confirmRegistration: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfirmRegistrationRequest"];
+            };
+        };
+        responses: {
             /** @description Created */
             201: {
                 headers: {
@@ -2339,6 +2637,54 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    requestPasswordReset: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PasswordResetRequest"];
+            };
+        };
+        responses: {
+            /** @description Accepted */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["NoticeDto"];
+                };
+            };
+        };
+    };
+    completePasswordReset: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CompletePasswordResetRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PasswordResetResultDto"];
+                };
             };
         };
     };
@@ -2515,6 +2861,28 @@ export interface operations {
         responses: {
             /** @description Created */
             201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["UserDto"];
+                };
+            };
+        };
+    };
+    unlockUser: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                userId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2926,7 +3294,7 @@ export interface operations {
     listAuditEvents: {
         parameters: {
             query?: {
-                action?: "BOOTSTRAP_ADMIN" | "LOGIN" | "LOGIN_FAILED" | "LOGOUT" | "USER_REGISTERED" | "USER_CREATED" | "USER_UPDATED" | "PASSWORD_CHANGED" | "VENUE_CREATED" | "VENUE_UPDATED" | "ROLE_GRANTED" | "ROLE_REVOKED" | "SUBMISSION_CREATED" | "SUBMISSION_UPDATED" | "SUBMISSION_DELETED" | "SUBMISSION_SUBMITTED" | "SUBMISSION_STATUS_CHANGED" | "FILE_UPLOADED" | "FILE_REJECTED" | "FILE_DOWNLOADED" | "CONFLICT_DECLARED" | "CONFLICT_REMOVED" | "REVIEW_ROUND_STARTED" | "REVIEWER_INVITED" | "INVITATION_ACCEPTED" | "INVITATION_DECLINED" | "INVITATION_CANCELLED" | "REVIEW_DEADLINE_CHANGED" | "REVIEW_SUBMITTED" | "REVIEW_ROUND_CLOSED" | "DECISION_RECORDED" | "DECISION_UPDATED" | "DECISIONS_RELEASED" | "TRACK_CREATED" | "TRACK_UPDATED" | "TRACK_DELETED" | "BULK_ASSIGNMENT" | "MAIL_RETRIED" | "ADMIN_OVERRIDE" | "VIEW_AS_STARTED" | "VIEW_AS_ENDED";
+                action?: "BOOTSTRAP_ADMIN" | "LOGIN" | "LOGIN_FAILED" | "LOGOUT" | "USER_REGISTERED" | "USER_CREATED" | "USER_UPDATED" | "PASSWORD_CHANGED" | "VENUE_CREATED" | "VENUE_UPDATED" | "ROLE_GRANTED" | "ROLE_REVOKED" | "SUBMISSION_CREATED" | "SUBMISSION_UPDATED" | "SUBMISSION_DELETED" | "SUBMISSION_SUBMITTED" | "SUBMISSION_STATUS_CHANGED" | "FILE_UPLOADED" | "FILE_REJECTED" | "FILE_QUARANTINED" | "FILE_DOWNLOADED" | "CONFLICT_DECLARED" | "CONFLICT_REMOVED" | "REVIEW_ROUND_STARTED" | "REVIEWER_INVITED" | "INVITATION_ACCEPTED" | "INVITATION_DECLINED" | "INVITATION_CANCELLED" | "REVIEW_DEADLINE_CHANGED" | "REVIEW_SUBMITTED" | "REVIEW_ROUND_CLOSED" | "DECISION_RECORDED" | "DECISION_UPDATED" | "DECISIONS_RELEASED" | "TRACK_CREATED" | "TRACK_UPDATED" | "TRACK_DELETED" | "BULK_ASSIGNMENT" | "MAIL_RETRIED" | "ADMIN_OVERRIDE" | "VIEW_AS_STARTED" | "VIEW_AS_ENDED" | "REGISTRATION_REQUESTED" | "PASSWORD_RESET_REQUESTED" | "PASSWORD_RESET" | "ACCOUNT_LOCKED" | "ACCOUNT_UNLOCKED" | "FINAL_VERSION_UPLOADED" | "FINAL_VERSION_SUBMITTED";
                 actorId?: number;
                 venueId?: number;
                 adminOverride?: boolean;

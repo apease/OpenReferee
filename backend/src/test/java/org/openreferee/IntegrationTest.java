@@ -6,7 +6,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import java.util.Map;
 import java.util.UUID;
+import org.openreferee.user.AppUser;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
@@ -37,6 +39,9 @@ public abstract class IntegrationTest {
     @Autowired
     protected MockMvc mvc;
 
+    @Autowired
+    protected JdbcTemplate jdbc;
+
     protected static String unique(String prefix) {
         return prefix + "-" + UUID.randomUUID().toString().substring(0, 8);
     }
@@ -53,12 +58,30 @@ public abstract class IntegrationTest {
         return json.readTree(result.andReturn().getResponse().getContentAsString());
     }
 
-    /** Registers a user with {@link #PASSWORD} and returns their id. */
+    /**
+     * Registers a user with {@link #PASSWORD}, following the emailed confirmation link, and returns
+     * their id.
+     */
     protected long register(String email) throws Exception {
-        var result = mvc.perform(jsonPost(
+        mvc.perform(jsonPost(
                         "/api/auth/register", Map.of("email", email, "displayName", "Test " + email, "password", PASSWORD)))
+                .andExpect(status().isAccepted());
+        var result = mvc.perform(jsonPost("/api/auth/register/confirm",
+                        Map.of("token", emailedToken(email, "REGISTRATION_LINK"), "password", PASSWORD)))
                 .andExpect(status().isCreated());
         return body(result).get("id").asLong();
+    }
+
+    /** The token in the most recent emailed link of this kind to the address, or null if none was sent. */
+    protected String emailedToken(String email, String kind) {
+        var links = jdbc.queryForList(
+                "select link from notification where to_email = ? and kind = ? order by id desc limit 1", String.class,
+                AppUser.normalizeEmail(email), kind);
+        if (links.isEmpty() || links.get(0) == null) {
+            return null;
+        }
+        String link = links.get(0);
+        return link.substring(link.indexOf("token=") + "token=".length());
     }
 
     protected MockHttpSession login(String email, String password) throws Exception {
@@ -86,8 +109,7 @@ public abstract class IntegrationTest {
         return body(result).get("id").asLong();
     }
 
-    protected static final byte[] PDF =
-            "%PDF-1.7\n1 0 obj << >> endobj\n%%EOF\n".getBytes(java.nio.charset.StandardCharsets.US_ASCII);
+    protected static final byte[] PDF = TestPdfs.clean("A Paper");
 
     /** Creates, uploads and submits a paper by the given user, returning its id. */
     protected long submitPaper(MockHttpSession as, long venueId, String correspondingEmail) throws Exception {

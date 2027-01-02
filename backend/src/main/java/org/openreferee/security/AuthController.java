@@ -13,6 +13,11 @@ import org.openreferee.audit.AuditService;
 import org.openreferee.common.Errors;
 import org.openreferee.common.OpenRefereeProperties;
 import org.openreferee.security.AuthDtos.ChangePasswordRequest;
+import org.openreferee.security.AuthDtos.CompletePasswordResetRequest;
+import org.openreferee.security.AuthDtos.ConfirmRegistrationRequest;
+import org.openreferee.security.AuthDtos.NoticeDto;
+import org.openreferee.security.AuthDtos.PasswordResetRequest;
+import org.openreferee.security.AuthDtos.PasswordResetResultDto;
 import org.openreferee.security.AuthDtos.CsrfTokenDto;
 import org.openreferee.security.AuthDtos.LoginRequest;
 import org.openreferee.security.AuthDtos.MeDto;
@@ -20,6 +25,7 @@ import org.openreferee.security.AuthDtos.RegisterRequest;
 import org.openreferee.security.AuthDtos.VenueRoleDto;
 import org.openreferee.security.AuthDtos.ViewAsDto;
 import org.openreferee.security.AuthDtos.ViewAsRequest;
+import org.openreferee.user.AccountService;
 import org.openreferee.user.AppUser;
 import org.openreferee.user.UserDto;
 import org.openreferee.user.UserService;
@@ -30,6 +36,7 @@ import org.openreferee.venue.VenueRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.AuthenticationException;
@@ -52,6 +59,10 @@ import org.springframework.web.server.ResponseStatusException;
 @RequestMapping("/api/auth")
 public class AuthController {
 
+    static final String INVALID_LOGIN = "Invalid email or password";
+    static final String CHECK_EMAIL =
+            "Check your email. If the address can be used, a message with a link is on its way.";
+
     private final AuthenticationManager authenticationManager;
     private final SecurityContextRepository contextRepository;
     private final UserService userService;
@@ -62,6 +73,7 @@ public class AuthController {
     private final OpenRefereeProperties properties;
     private final CsrfTokenRepository csrfTokens;
     private final LoginThrottle throttle;
+    private final AccountService accounts;
 
     public AuthController(
             AuthenticationManager authenticationManager,
@@ -73,7 +85,8 @@ public class AuthController {
             AuditService audit,
             OpenRefereeProperties properties,
             CsrfTokenRepository csrfTokens,
-            LoginThrottle throttle) {
+            LoginThrottle throttle,
+            AccountService accounts) {
         this.authenticationManager = authenticationManager;
         this.contextRepository = contextRepository;
         this.userService = userService;
@@ -84,6 +97,7 @@ public class AuthController {
         this.properties = properties;
         this.csrfTokens = csrfTokens;
         this.throttle = throttle;
+        this.accounts = accounts;
     }
 
     /**
@@ -95,29 +109,69 @@ public class AuthController {
         return new CsrfTokenDto(token.getHeaderName(), token.getToken());
     }
 
+    /**
+     * Starts a registration: a confirmation link is emailed and the account is created only once
+     * it is used. The answer is the same whether or not the address already has an account.
+     */
     @PostMapping("/register")
-    @ResponseStatus(HttpStatus.CREATED)
-    public UserDto register(@Valid @RequestBody RegisterRequest req) {
+    @ResponseStatus(HttpStatus.ACCEPTED)
+    public NoticeDto register(@Valid @RequestBody RegisterRequest req) {
         if (!properties.registrationOpen()) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Registration is closed");
         }
-        return UserDto.of(userService.create(
-                req.email(), req.displayName(), req.password(), false, AuditAction.USER_REGISTERED));
+        accounts.requestRegistration(req.email(), req.displayName(), req.password());
+        return new NoticeDto(CHECK_EMAIL);
+    }
+
+    /** Creates the account from the emailed link, given the password chosen when registering. */
+    @PostMapping("/register/confirm")
+    @ResponseStatus(HttpStatus.CREATED)
+    public UserDto confirmRegistration(@Valid @RequestBody ConfirmRegistrationRequest req) {
+        if (!properties.registrationOpen()) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Registration is closed");
+        }
+        return UserDto.of(accounts.completeRegistration(req.token(), req.password()));
+    }
+
+    /** Emails a password-reset link if the address has an account; the answer is the same either way. */
+    @PostMapping("/password-reset")
+    @ResponseStatus(HttpStatus.ACCEPTED)
+    public NoticeDto requestPasswordReset(@Valid @RequestBody PasswordResetRequest req) {
+        accounts.requestPasswordReset(req.email());
+        return new NoticeDto(CHECK_EMAIL);
+    }
+
+    /** Sets a new password from the emailed link. A locked account then awaits an administrator. */
+    @PostMapping("/password-reset/confirm")
+    public PasswordResetResultDto completePasswordReset(@Valid @RequestBody CompletePasswordResetRequest req) {
+        return new PasswordResetResultDto(accounts.completePasswordReset(req.token(), req.newPassword()));
     }
 
     @PostMapping("/login")
     public MeDto login(
             @Valid @RequestBody LoginRequest req, HttpServletRequest request, HttpServletResponse response) {
-        throttle.check(AppUser.normalizeEmail(req.email()), request.getRemoteAddr());
+        String email = AppUser.normalizeEmail(req.email());
+        throttle.check(request.getRemoteAddr());
         Authentication auth;
         try {
             auth = authenticationManager.authenticate(
                     UsernamePasswordAuthenticationToken.unauthenticated(req.email(), req.password()));
         } catch (AuthenticationException e) {
-            audit.recordIndependently(null, AppUser.normalizeEmail(req.email()), AuditAction.LOGIN_FAILED,
+            audit.recordIndependently(null, email, AuditAction.LOGIN_FAILED,
                     null, null, null, false, Map.of("reason", e.getClass().getSimpleName()));
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid email or password");
+            if (e instanceof BadCredentialsException) {
+                accounts.recordFailedLogin(email, request.getRemoteAddr());
+            }
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, INVALID_LOGIN);
         }
+        // Checked only after the password, so a locked account answers exactly like a wrong password.
+        AppUserPrincipal signedIn = (AppUserPrincipal) auth.getPrincipal();
+        if (accounts.isLocked(signedIn.id())) {
+            audit.recordIndependently(null, email, AuditAction.LOGIN_FAILED, null, null, null, false,
+                    Map.of("reason", "AccountLocked"));
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, INVALID_LOGIN);
+        }
+        accounts.recordSuccessfulLogin(signedIn.id());
         request.getSession(true);
         request.changeSessionId();
         SecurityContext context = SecurityContextHolder.createEmptyContext();

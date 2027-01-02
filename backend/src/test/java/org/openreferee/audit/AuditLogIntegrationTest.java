@@ -13,15 +13,12 @@ import org.openreferee.security.AccessService;
 import org.openreferee.security.AppUserPrincipal;
 import org.openreferee.venue.VenueRole;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 
 class AuditLogIntegrationTest extends IntegrationTest {
 
-    @Autowired
-    JdbcTemplate jdbc;
 
     @Autowired
     AccessService access;

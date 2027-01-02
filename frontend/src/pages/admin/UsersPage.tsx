@@ -3,7 +3,7 @@ import { Link } from "react-router";
 import { api, errorMessage, type Schemas } from "../../api/client";
 import { useAuth } from "../../auth";
 import { ErrorMessage } from "../../components/ErrorMessage";
-import { ROLE_LABELS } from "../../labels";
+import { ROLE_LABELS, formatDate } from "../../labels";
 
 /** A user's venue roles, one line per venue, each linking to that venue's people page. */
 function VenueRoles({ roles }: { roles: Schemas["UserVenueRoleDto"][] }) {
@@ -47,6 +47,13 @@ export function UsersPage() {
   async function update(userId: number, body: Schemas["UpdateUserRequest"]) {
     setError(null);
     const { error, response } = await api.PATCH("/api/admin/users/{userId}", { params: { path: { userId } }, body });
+    if (!response.ok) setError(errorMessage(error, response));
+    await load(q, page?.page ?? 0);
+  }
+
+  async function unlock(userId: number) {
+    setError(null);
+    const { error, response } = await api.POST("/api/admin/users/{userId}/unlock", { params: { path: { userId } } });
     if (!response.ok) setError(errorMessage(error, response));
     await load(q, page?.page ?? 0);
   }
@@ -116,6 +123,21 @@ export function UsersPage() {
                     <button type="button" className="link" onClick={() => update(u.id, { enabled: !u.enabled })}>
                       {u.enabled ? "Disable" : "Enable"}
                     </button>
+                  )}
+                  {u.lockedAt && (
+                    <p>
+                      Locked after failed sign-ins, {formatDate(u.lockedAt)}.{" "}
+                      {u.unlockRequestedAt ? (
+                        <>
+                          New password set {formatDate(u.unlockRequestedAt)}.{" "}
+                          <button type="button" onClick={() => unlock(u.id)}>
+                            Approve and unlock
+                          </button>
+                        </>
+                      ) : (
+                        <span className="hint">Waiting for the owner to reset the password.</span>
+                      )}
+                    </p>
                   )}
                 </td>
               </tr>

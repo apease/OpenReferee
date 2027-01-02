@@ -17,6 +17,12 @@ public class TestcontainersConfig {
     /** Content containing this marker is treated as infected by the test scanner. */
     public static final String MALWARE_MARKER = "EICAR-STANDARD-ANTIVIRUS-TEST-FILE";
 
+    /** While true, the test scanner fails as an unreachable clamd would. */
+    public static volatile boolean scannerUnavailable;
+
+    /** While true, the test scanner reports everything as infected, as after a signature update. */
+    public static volatile boolean scannerFlagsEverything;
+
     @Bean
     @ServiceConnection
     PostgreSQLContainer postgres() {
@@ -43,8 +49,14 @@ public class TestcontainersConfig {
     @Bean
     @Primary
     VirusScanner testVirusScanner() {
-        return content -> new String(content.readAllBytes(), StandardCharsets.ISO_8859_1).contains(MALWARE_MARKER)
-                ? VirusScanner.Result.infected("Eicar-Test-Signature")
-                : VirusScanner.Result.CLEAN;
+        return content -> {
+            if (scannerUnavailable) {
+                throw new java.io.IOException("clamd unreachable");
+            }
+            String text = new String(content.readAllBytes(), StandardCharsets.ISO_8859_1);
+            return scannerFlagsEverything || text.contains(MALWARE_MARKER)
+                    ? VirusScanner.Result.infected("Eicar-Test-Signature")
+                    : VirusScanner.Result.CLEAN;
+        };
     }
 }

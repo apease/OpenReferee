@@ -16,9 +16,7 @@ import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.openreferee.IntegrationTest;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
-import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.web.servlet.ResultActions;
 
@@ -27,8 +25,6 @@ class ReviewIntegrationTest extends IntegrationTest {
     private static final Map<String, Integer> FULL_SCORES =
             Map.of("originality", 4, "soundness", 3, "clarity", 5, "relevance", 4);
 
-    @Autowired
-    JdbcTemplate jdbc;
 
     /** A submitted paper under review in a fresh venue, with an editor and a registered reviewer. */
     record Fixture(long venueId, long submissionId, long roundId, String submitter, MockHttpSession submitterSession,

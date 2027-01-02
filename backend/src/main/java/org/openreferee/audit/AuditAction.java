@@ -22,6 +22,8 @@ public enum AuditAction {
     FILE_UPLOADED,
     /** An upload was refused because the virus scanner found malware. */
     FILE_REJECTED,
+    /** An upload, or a stored file on rescanning, failed the security checks and was quarantined. */
+    FILE_QUARANTINED,
     FILE_DOWNLOADED,
     CONFLICT_DECLARED,
     CONFLICT_REMOVED,
@@ -45,5 +47,15 @@ public enum AuditAction {
     ADMIN_OVERRIDE,
     /** An administrator began viewing the site as a holder of one venue role. */
     VIEW_AS_STARTED,
-    VIEW_AS_ENDED
+    VIEW_AS_ENDED,
+    /** Someone asked to register; the account is created only when the emailed link is used. */
+    REGISTRATION_REQUESTED,
+    PASSWORD_RESET_REQUESTED,
+    PASSWORD_RESET,
+    /** Repeated failed sign-ins locked an account. */
+    ACCOUNT_LOCKED,
+    /** An administrator approved the new password of a locked account. */
+    ACCOUNT_UNLOCKED,
+    FINAL_VERSION_UPLOADED,
+    FINAL_VERSION_SUBMITTED
 }

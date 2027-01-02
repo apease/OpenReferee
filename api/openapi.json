@@ -777,6 +777,171 @@
         }
       }
     },
+    "/api/submissions/{submissionId}/final/submit" : {
+      "post" : {
+        "tags" : [ "submission-controller" ],
+        "operationId" : "submitFinalVersion",
+        "parameters" : [ {
+          "name" : "submissionId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SubmissionDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/submissions/{submissionId}/final/source" : {
+      "get" : {
+        "tags" : [ "submission-controller" ],
+        "operationId" : "downloadFinalSource",
+        "parameters" : [ {
+          "name" : "submissionId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/octet-stream" : {
+                "schema" : {
+                  "type" : "string",
+                  "format" : "binary"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "submission-controller" ],
+        "operationId" : "uploadFinalSource",
+        "parameters" : [ {
+          "name" : "submissionId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "multipart/form-data" : {
+              "schema" : {
+                "type" : "object",
+                "properties" : {
+                  "file" : {
+                    "type" : "string",
+                    "format" : "binary"
+                  }
+                },
+                "required" : [ "file" ]
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SubmissionDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/submissions/{submissionId}/final/file" : {
+      "get" : {
+        "tags" : [ "submission-controller" ],
+        "operationId" : "downloadFinalFile",
+        "parameters" : [ {
+          "name" : "submissionId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/pdf" : {
+                "schema" : {
+                  "type" : "string",
+                  "format" : "binary"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "submission-controller" ],
+        "operationId" : "uploadFinalFile",
+        "parameters" : [ {
+          "name" : "submissionId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "multipart/form-data" : {
+              "schema" : {
+                "type" : "object",
+                "properties" : {
+                  "file" : {
+                    "type" : "string",
+                    "format" : "binary"
+                  }
+                },
+                "required" : [ "file" ]
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SubmissionDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/submissions/{submissionId}/file" : {
       "post" : {
         "tags" : [ "submission-controller" ],
@@ -1077,6 +1242,34 @@
           "required" : true
         },
         "responses" : {
+          "202" : {
+            "description" : "Accepted",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/NoticeDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/register/confirm" : {
+      "post" : {
+        "tags" : [ "auth-controller" ],
+        "operationId" : "confirmRegistration",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ConfirmRegistrationRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
           "201" : {
             "description" : "Created",
             "content" : {
@@ -1107,6 +1300,62 @@
         "responses" : {
           "204" : {
             "description" : "No Content"
+          }
+        }
+      }
+    },
+    "/api/auth/password-reset" : {
+      "post" : {
+        "tags" : [ "auth-controller" ],
+        "operationId" : "requestPasswordReset",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PasswordResetRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "202" : {
+            "description" : "Accepted",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/NoticeDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/password-reset/confirm" : {
+      "post" : {
+        "tags" : [ "auth-controller" ],
+        "operationId" : "completePasswordReset",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CompletePasswordResetRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PasswordResetResultDto"
+                }
+              }
+            }
           }
         }
       }
@@ -1328,6 +1577,33 @@
         "responses" : {
           "201" : {
             "description" : "Created",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/UserDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/users/{userId}/unlock" : {
+      "post" : {
+        "tags" : [ "admin-user-controller" ],
+        "operationId" : "unlockUser",
+        "parameters" : [ {
+          "name" : "userId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
             "content" : {
               "*/*" : {
                 "schema" : {
@@ -1839,7 +2115,7 @@
           "required" : false,
           "schema" : {
             "type" : "string",
-            "enum" : [ "BOOTSTRAP_ADMIN", "LOGIN", "LOGIN_FAILED", "LOGOUT", "USER_REGISTERED", "USER_CREATED", "USER_UPDATED", "PASSWORD_CHANGED", "VENUE_CREATED", "VENUE_UPDATED", "ROLE_GRANTED", "ROLE_REVOKED", "SUBMISSION_CREATED", "SUBMISSION_UPDATED", "SUBMISSION_DELETED", "SUBMISSION_SUBMITTED", "SUBMISSION_STATUS_CHANGED", "FILE_UPLOADED", "FILE_REJECTED", "FILE_DOWNLOADED", "CONFLICT_DECLARED", "CONFLICT_REMOVED", "REVIEW_ROUND_STARTED", "REVIEWER_INVITED", "INVITATION_ACCEPTED", "INVITATION_DECLINED", "INVITATION_CANCELLED", "REVIEW_DEADLINE_CHANGED", "REVIEW_SUBMITTED", "REVIEW_ROUND_CLOSED", "DECISION_RECORDED", "DECISION_UPDATED", "DECISIONS_RELEASED", "TRACK_CREATED", "TRACK_UPDATED", "TRACK_DELETED", "BULK_ASSIGNMENT", "MAIL_RETRIED", "ADMIN_OVERRIDE", "VIEW_AS_STARTED", "VIEW_AS_ENDED" ]
+            "enum" : [ "BOOTSTRAP_ADMIN", "LOGIN", "LOGIN_FAILED", "LOGOUT", "USER_REGISTERED", "USER_CREATED", "USER_UPDATED", "PASSWORD_CHANGED", "VENUE_CREATED", "VENUE_UPDATED", "ROLE_GRANTED", "ROLE_REVOKED", "SUBMISSION_CREATED", "SUBMISSION_UPDATED", "SUBMISSION_DELETED", "SUBMISSION_SUBMITTED", "SUBMISSION_STATUS_CHANGED", "FILE_UPLOADED", "FILE_REJECTED", "FILE_QUARANTINED", "FILE_DOWNLOADED", "CONFLICT_DECLARED", "CONFLICT_REMOVED", "REVIEW_ROUND_STARTED", "REVIEWER_INVITED", "INVITATION_ACCEPTED", "INVITATION_DECLINED", "INVITATION_CANCELLED", "REVIEW_DEADLINE_CHANGED", "REVIEW_SUBMITTED", "REVIEW_ROUND_CLOSED", "DECISION_RECORDED", "DECISION_UPDATED", "DECISIONS_RELEASED", "TRACK_CREATED", "TRACK_UPDATED", "TRACK_DELETED", "BULK_ASSIGNMENT", "MAIL_RETRIED", "ADMIN_OVERRIDE", "VIEW_AS_STARTED", "VIEW_AS_ENDED", "REGISTRATION_REQUESTED", "PASSWORD_RESET_REQUESTED", "PASSWORD_RESET", "ACCOUNT_LOCKED", "ACCOUNT_UNLOCKED", "FINAL_VERSION_UPLOADED", "FINAL_VERSION_SUBMITTED" ]
           }
         }, {
           "name" : "actorId",
@@ -2105,6 +2381,40 @@
         },
         "required" : [ "affiliation", "corresponding", "email", "name" ]
       },
+      "FinalVersionDto" : {
+        "type" : "object",
+        "properties" : {
+          "fileName" : {
+            "type" : [ "string", "null" ]
+          },
+          "fileSize" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int64"
+          },
+          "fileSha256" : {
+            "type" : [ "string", "null" ]
+          },
+          "sourceName" : {
+            "type" : [ "string", "null" ]
+          },
+          "sourceSize" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int64"
+          },
+          "sourceSha256" : {
+            "type" : [ "string", "null" ]
+          },
+          "sourceFiles" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "submittedAt" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time"
+          }
+        },
+        "required" : [ "fileName", "fileSha256", "fileSize", "sourceFiles", "sourceName", "sourceSha256", "sourceSize", "submittedAt" ]
+      },
       "PaperVersionDto" : {
         "type" : "object",
         "properties" : {
@@ -2233,11 +2543,15 @@
               "$ref" : "#/components/schemas/PaperVersionDto"
             }
           },
+          "finalVersion" : {
+            "type" : "null",
+            "$ref" : "#/components/schemas/FinalVersionDto"
+          },
           "permissions" : {
             "$ref" : "#/components/schemas/SubmissionPermissionsDto"
           }
         },
-        "required" : [ "authors", "createdAt", "currentVersion", "id", "permissions", "status", "submittedAt", "submitterEmail", "submitterId", "submitterName", "track", "venue", "versions" ]
+        "required" : [ "authors", "createdAt", "currentVersion", "finalVersion", "id", "permissions", "status", "submittedAt", "submitterEmail", "submitterId", "submitterName", "track", "venue", "versions" ]
       },
       "SubmissionPermissionsDto" : {
         "type" : "object",
@@ -2259,9 +2573,12 @@
           },
           "handle" : {
             "type" : "boolean"
+          },
+          "uploadFinal" : {
+            "type" : "boolean"
           }
         },
-        "required" : [ "delete", "editContent", "handle", "startScreening", "submit", "uploadFile" ]
+        "required" : [ "delete", "editContent", "handle", "startScreening", "submit", "uploadFile", "uploadFinal" ]
       },
       "VenueDto" : {
         "type" : "object",
@@ -3036,6 +3353,30 @@
         },
         "required" : [ "displayName", "email", "password" ]
       },
+      "NoticeDto" : {
+        "type" : "object",
+        "properties" : {
+          "message" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "message" ]
+      },
+      "ConfirmRegistrationRequest" : {
+        "type" : "object",
+        "properties" : {
+          "token" : {
+            "type" : "string",
+            "maxLength" : 100,
+            "minLength" : 0
+          },
+          "password" : {
+            "type" : "string",
+            "minLength" : 1
+          }
+        },
+        "required" : [ "password", "token" ]
+      },
       "UserDto" : {
         "type" : "object",
         "properties" : {
@@ -3064,9 +3405,17 @@
             "items" : {
               "$ref" : "#/components/schemas/UserVenueRoleDto"
             }
+          },
+          "lockedAt" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time"
+          },
+          "unlockRequestedAt" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time"
           }
         },
-        "required" : [ "createdAt", "displayName", "email", "enabled", "id", "systemAdmin", "venueRoles" ]
+        "required" : [ "createdAt", "displayName", "email", "enabled", "id", "lockedAt", "systemAdmin", "unlockRequestedAt", "venueRoles" ]
       },
       "UserVenueRoleDto" : {
         "type" : "object",
@@ -3098,6 +3447,42 @@
           }
         },
         "required" : [ "currentPassword", "newPassword" ]
+      },
+      "PasswordResetRequest" : {
+        "type" : "object",
+        "properties" : {
+          "email" : {
+            "type" : "string",
+            "format" : "email",
+            "maxLength" : 320,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "email" ]
+      },
+      "CompletePasswordResetRequest" : {
+        "type" : "object",
+        "properties" : {
+          "token" : {
+            "type" : "string",
+            "maxLength" : 100,
+            "minLength" : 0
+          },
+          "newPassword" : {
+            "type" : "string",
+            "minLength" : 1
+          }
+        },
+        "required" : [ "newPassword", "token" ]
+      },
+      "PasswordResetResultDto" : {
+        "type" : "object",
+        "properties" : {
+          "approvalRequired" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "approvalRequired" ]
       },
       "LoginRequest" : {
         "type" : "object",
@@ -3467,7 +3852,7 @@
           },
           "kind" : {
             "type" : "string",
-            "enum" : [ "SUBMISSION_RECEIVED", "REVISION_RECEIVED", "NEW_SUBMISSION", "REVIEW_INVITATION", "INVITATION_CANCELLED", "DEADLINE_CHANGED", "INVITATION_RESPONSE", "REVIEW_SUBMITTED", "REVIEW_REMINDER", "REVIEW_OVERDUE", "DECISION" ]
+            "enum" : [ "SUBMISSION_RECEIVED", "REVISION_RECEIVED", "NEW_SUBMISSION", "REVIEW_INVITATION", "INVITATION_CANCELLED", "DEADLINE_CHANGED", "INVITATION_RESPONSE", "REVIEW_SUBMITTED", "REVIEW_REMINDER", "REVIEW_OVERDUE", "DECISION", "FILE_QUARANTINED", "REGISTRATION_LINK", "REGISTRATION_EXISTS", "PASSWORD_RESET_LINK", "ACCOUNT_LOCKED", "ACCOUNT_UNLOCK_REQUESTED", "ACCOUNT_UNLOCKED", "FINAL_VERSION_RECEIVED" ]
           },
           "subject" : {
             "type" : "string"
@@ -3683,7 +4068,7 @@
           },
           "action" : {
             "type" : "string",
-            "enum" : [ "BOOTSTRAP_ADMIN", "LOGIN", "LOGIN_FAILED", "LOGOUT", "USER_REGISTERED", "USER_CREATED", "USER_UPDATED", "PASSWORD_CHANGED", "VENUE_CREATED", "VENUE_UPDATED", "ROLE_GRANTED", "ROLE_REVOKED", "SUBMISSION_CREATED", "SUBMISSION_UPDATED", "SUBMISSION_DELETED", "SUBMISSION_SUBMITTED", "SUBMISSION_STATUS_CHANGED", "FILE_UPLOADED", "FILE_REJECTED", "FILE_DOWNLOADED", "CONFLICT_DECLARED", "CONFLICT_REMOVED", "REVIEW_ROUND_STARTED", "REVIEWER_INVITED", "INVITATION_ACCEPTED", "INVITATION_DECLINED", "INVITATION_CANCELLED", "REVIEW_DEADLINE_CHANGED", "REVIEW_SUBMITTED", "REVIEW_ROUND_CLOSED", "DECISION_RECORDED", "DECISION_UPDATED", "DECISIONS_RELEASED", "TRACK_CREATED", "TRACK_UPDATED", "TRACK_DELETED", "BULK_ASSIGNMENT", "MAIL_RETRIED", "ADMIN_OVERRIDE", "VIEW_AS_STARTED", "VIEW_AS_ENDED" ]
+            "enum" : [ "BOOTSTRAP_ADMIN", "LOGIN", "LOGIN_FAILED", "LOGOUT", "USER_REGISTERED", "USER_CREATED", "USER_UPDATED", "PASSWORD_CHANGED", "VENUE_CREATED", "VENUE_UPDATED", "ROLE_GRANTED", "ROLE_REVOKED", "SUBMISSION_CREATED", "SUBMISSION_UPDATED", "SUBMISSION_DELETED", "SUBMISSION_SUBMITTED", "SUBMISSION_STATUS_CHANGED", "FILE_UPLOADED", "FILE_REJECTED", "FILE_QUARANTINED", "FILE_DOWNLOADED", "CONFLICT_DECLARED", "CONFLICT_REMOVED", "REVIEW_ROUND_STARTED", "REVIEWER_INVITED", "INVITATION_ACCEPTED", "INVITATION_DECLINED", "INVITATION_CANCELLED", "REVIEW_DEADLINE_CHANGED", "REVIEW_SUBMITTED", "REVIEW_ROUND_CLOSED", "DECISION_RECORDED", "DECISION_UPDATED", "DECISIONS_RELEASED", "TRACK_CREATED", "TRACK_UPDATED", "TRACK_DELETED", "BULK_ASSIGNMENT", "MAIL_RETRIED", "ADMIN_OVERRIDE", "VIEW_AS_STARTED", "VIEW_AS_ENDED", "REGISTRATION_REQUESTED", "PASSWORD_RESET_REQUESTED", "PASSWORD_RESET", "ACCOUNT_LOCKED", "ACCOUNT_UNLOCKED", "FINAL_VERSION_UPLOADED", "FINAL_VERSION_SUBMITTED" ]
           },
           "venueId" : {
             "type" : [ "integer", "null" ],

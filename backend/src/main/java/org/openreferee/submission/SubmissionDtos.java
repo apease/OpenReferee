@@ -73,7 +73,25 @@ public final class SubmissionDtos {
             boolean submit,
             boolean delete,
             boolean startScreening,
-            boolean handle) {}
+            boolean handle,
+            boolean uploadFinal) {}
+
+    /** The final version of an accepted paper, once the submitter has started it. */
+    public record FinalVersionDto(
+            @Schema(nullable = true) String fileName,
+            @Schema(nullable = true) Long fileSize,
+            @Schema(nullable = true) String fileSha256,
+            @Schema(nullable = true) String sourceName,
+            @Schema(nullable = true) Long sourceSize,
+            @Schema(nullable = true) String sourceSha256,
+            @Schema(nullable = true) Integer sourceFiles,
+            @Schema(nullable = true) Instant submittedAt) {
+
+        static FinalVersionDto of(FinalVersion f) {
+            return new FinalVersionDto(f.getFileName(), f.getFileSize(), f.getFileSha256(), f.getSourceName(),
+                    f.getSourceSize(), f.getSourceSha256(), f.getSourceFiles(), f.getSubmittedAt());
+        }
+    }
 
     public record SubmissionDto(
             long id,
@@ -88,6 +106,7 @@ public final class SubmissionDtos {
             @Schema(nullable = true) Instant submittedAt,
             List<AuthorDto> authors,
             List<PaperVersionDto> versions,
+            @Schema(nullable = true) FinalVersionDto finalVersion,
             SubmissionPermissionsDto permissions) {}
 
     public record SubmissionSummaryDto(

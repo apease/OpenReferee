@@ -11,14 +11,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.openreferee.IntegrationTest;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
-import org.springframework.jdbc.core.JdbcTemplate;
 
 class AuthIntegrationTest extends IntegrationTest {
 
-    @Autowired
-    JdbcTemplate jdbc;
 
     @Test
     void registerLoginAndReadMe() throws Exception {
@@ -68,13 +64,17 @@ class AuthIntegrationTest extends IntegrationTest {
     }
 
     @Test
-    void shortPasswordAndDuplicateEmailAreRejected() throws Exception {
+    void shortPasswordIsRejectedAndADuplicateEmailTellsTheOwner() throws Exception {
         String email = uniqueEmail();
         mvc.perform(jsonPost("/api/auth/register", Map.of("email", email, "displayName", "X", "password", "short")))
                 .andExpect(status().isBadRequest());
         register(email);
         mvc.perform(jsonPost("/api/auth/register", Map.of("email", email, "displayName", "X", "password", PASSWORD)))
-                .andExpect(status().isConflict());
+                .andExpect(status().isAccepted());
+        Integer told = jdbc.queryForObject(
+                "select count(*) from notification where to_email = ? and kind = 'REGISTRATION_EXISTS'",
+                Integer.class, email);
+        assertThat(told).isEqualTo(1);
     }
 
     @Test

@@ -8,7 +8,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -21,8 +20,7 @@ import org.springframework.mock.web.MockMultipartFile;
  */
 class FullWorkflowIntegrationTest extends WorkflowTest {
 
-    private static final byte[] REVISED_PDF =
-            "%PDF-1.7\nrevised paper\n%%EOF\n".getBytes(StandardCharsets.US_ASCII);
+    private static final byte[] REVISED_PDF = TestPdfs.clean("A Revised Paper");
 
     @Test
     void paperGoesFromSubmissionThroughRevisionToAcceptance() throws Exception {

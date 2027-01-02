@@ -25,23 +25,26 @@ import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandl
 class SecurityHardeningIntegrationTest extends IntegrationTest {
 
     /** The only API endpoints that may be called without signing in. */
-    private static final Set<String> PUBLIC = Set.of("/api/auth/login", "/api/auth/register", "/api/auth/csrf");
+    private static final Set<String> PUBLIC = Set.of("/api/auth/login", "/api/auth/register",
+            "/api/auth/register/confirm", "/api/auth/password-reset", "/api/auth/password-reset/confirm",
+            "/api/auth/csrf");
 
     @Autowired
     @Qualifier("requestMappingHandlerMapping")
     RequestMappingHandlerMapping mappings;
 
     @Test
-    void repeatedFailuresForOneEmailAreThrottled() throws Exception {
+    void repeatedFailuresForOneEmailLockOnlyThatAccount() throws Exception {
         String email = uniqueEmail();
         register(email);
-        for (int i = 0; i < 5; i++) {
-            mvc.perform(jsonPost("/api/auth/login", Map.of("email", email, "password", "wrong-password-" + i)))
+        String address = "10.8." + (int) (Math.random() * 200) + ".9";
+        for (int i = 0; i < 3; i++) {
+            mvc.perform(jsonPost("/api/auth/login", Map.of("email", email, "password", "wrong-password-" + i))
+                            .with(r -> { r.setRemoteAddr(address); return r; }))
                     .andExpect(status().isUnauthorized());
         }
         mvc.perform(jsonPost("/api/auth/login", Map.of("email", email, "password", PASSWORD)))
-                .andExpect(status().isTooManyRequests())
-                .andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.startsWith("Too many failed sign-in")));
+                .andExpect(status().isUnauthorized());
         String other = uniqueEmail();
         register(other);
         login(other, PASSWORD);

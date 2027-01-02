@@ -126,7 +126,12 @@ rule intact. Repeat that test after major upgrades.
 ### Measures
 
 - Passwords are hashed with bcrypt; at least 12 characters are required.
-- Sign-in is refused for 15 minutes after 5 failures for one email, or 50 from one address.
+- New accounts are created only from an emailed link, used with the password chosen at
+  registration, so nobody can claim an address they cannot read. Registration answers the same
+  whether or not the address already has an account.
+- Three failed sign-ins in a row lock an account (see [Locked accounts](#locked-accounts)).
+  Sign-in is also refused for 15 minutes after 20 failures from one address, and registration and
+  reset requests are limited per address and per email.
 - Sessions are HttpOnly, SameSite=Lax cookies, `Secure` in production, and are renewed at sign-in.
 - State-changing requests need a CSRF token. Its cookie is readable by the page by design (the
   page sends it back in a header); the session cookie is not.
@@ -138,13 +143,67 @@ rule intact. Repeat that test after major upgrades.
 - Responses carry a strict Content-Security-Policy (no inline scripts or styles, nothing from
   other origins), `X-Frame-Options: DENY`, `nosniff`, a referrer policy, a permissions policy, and
   cross-origin isolation headers. Caddy adds HSTS.
-- Uploads must be PDFs of at most 50 MB and pass ClamAV; if the scanner is unreachable, uploads are
-  refused. Downloads are checked each time and served with a neutral file name.
+- Uploads are screened before they are stored, and files are rescanned before every download
+  (see [Uploads and quarantine](#uploads-and-quarantine)). Downloads are checked each time and
+  served with a neutral file name.
 - The audit log, submitted paper versions, submitted reviews and released decisions cannot be
   changed or deleted; the database enforces this.
 - CSV exports neutralise spreadsheet formulas in author-supplied text.
 - Dependabot watches Maven, npm, Docker and GitHub Actions dependencies; CI fails on high-severity
   npm advisories.
+
+### Uploads and quarantine
+
+- **Every file is scanned.** Paper PDFs, final-version PDFs and LaTeX source archives all go to
+  clamd before they are stored, and stored files are scanned again, with current signatures,
+  before every download, so no PDF reaches a reviewer or editor unscanned. If clamd cannot be
+  reached or errs, nothing is stored or served (the request fails with 503). The `prod` profile
+  refuses to start with `openreferee.virus-scan.enabled=false`.
+- **PDFs are checked for active content**: JavaScript, launch and remote-file actions, form
+  submission, attached files, XFA forms and embedded media, in every object of the file. Papers
+  need none of these; ordinary links are allowed. Encrypted PDFs and files that cannot be parsed
+  are treated the same way, since they cannot be checked.
+- **Source archives** (.zip or .tar.gz, final versions only) are read in memory entry by entry and
+  never unpacked to disk. Entry names must be plain relative paths (no `..`, absolute paths,
+  drive letters or backslash tricks); only regular files and folders are allowed (no links or
+  devices); only LaTeX sources, bibliographies and figures are accepted; and entry count, unpacked
+  size and compression ratio are limited on the bytes actually decompressed, which stops zip
+  bombs. Every entry is scanned, and PDF entries are checked for active content. **OpenReferee
+  never compiles LaTeX or runs anything from an archive**; editors who build the sources should do
+  so in a sandbox of their own.
+- **Quarantine.** A file that fails the virus scan or the active-content check, or an archive that
+  uses path tricks, links or bomb-like compression, is stored under the `quarantine/` prefix of the
+  bucket, which no download reads, and recorded in the `quarantined_file` table (never changed or
+  deleted). The paper's editors (or, if it has none, the administrators) are emailed the
+  uploader's name and email, the time, the client address, the file's SHA-256 and the reason. A
+  stored file that fails a later rescan is copied to quarantine and blocked. Inspect quarantined
+  files only on an isolated machine.
+- **Where files live.** Everything the application keeps goes to the object store under keys the
+  server generates and checks. On the application host, uploaded bytes are written only to the
+  servlet container's multipart spool, `OPENREFEREE_UPLOAD_TMP` (default
+  `$TMPDIR/openreferee-uploads`), which is created readable by the application user only. The
+  production Compose file mounts it, and `/tmp`, as `noexec` tmpfs and makes the container's root
+  file system read-only. Keep the bucket private: no public access, no website hosting.
+- clamd settings used by the Compose file: `StreamMaxLength` of at least the upload limit,
+  `AlertEncrypted`, `AlertBrokenExecutables`, `HeuristicAlerts` and `PhishingScanURLs`. Keep its
+  signatures updated (the image runs `freshclam`).
+
+### Locked accounts
+
+Three failed sign-ins in a row lock an account. A locked account answers exactly like a wrong
+password, so the lock does not reveal whether an account exists. The administrators get an email
+naming the account, the time and the client address, and the owner is emailed how to reopen it:
+
+1. The owner uses **Forgot your password?** and sets a new password from the emailed link. Only the
+   owner of the mailbox can do this, and it signs the account out everywhere.
+2. An administrator approves it under **Administration > Users** (**Approve and unlock**). The
+   owner is emailed, and can sign in with the new password.
+
+An administrator can also set a new password for a locked account on the Users page and then
+approve it. If every administrator is locked out, restart the application with
+`OPENREFEREE_ADMIN_EMAIL` set to a locked administrator's address: with no unlocked administrator
+left, that account is unlocked at start-up (and the event is audited). Someone repeatedly locking
+an editor's account is a sign of password guessing; check the audit log for the addresses.
 
 ### Review results (2026-12-30)
 
@@ -165,7 +224,8 @@ Remaining informational warnings, accepted:
 | Modern web application, session management identified | Informational |
 
 Not yet done, and worth doing before handling sensitive venues: an authenticated active scan, a
-manual penetration test, and two-factor authentication for administrators.
+manual penetration test, and two-factor authentication for administrators. The upload and
+account changes above postdate this review.
 
 To repeat the scans against a running instance:
 

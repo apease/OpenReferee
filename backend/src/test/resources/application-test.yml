@@ -5,6 +5,8 @@ spring:
 openreferee:
   security:
     max-failed-logins-per-address: 10
+    # Every test request comes from 127.0.0.1; tests of this limit use their own addresses.
+    mail-requests-per-address: 1000000
   public-url: http://openreferee.test
   jobs:
     enabled: false

@@ -32,10 +32,12 @@ public class SubmissionController {
 
     private final SubmissionService service;
     private final ConflictService conflicts;
+    private final FinalVersionService finals;
 
-    public SubmissionController(SubmissionService service, ConflictService conflicts) {
+    public SubmissionController(SubmissionService service, ConflictService conflicts, FinalVersionService finals) {
         this.service = service;
         this.conflicts = conflicts;
+        this.finals = finals;
     }
 
     /** Conflicts of interest. Submitters see only the ones they named. */
@@ -125,6 +127,49 @@ public class SubmissionController {
         String name = "submission-%d-v%d.pdf".formatted(submissionId, versionNo);
         return ResponseEntity.ok()
                 .contentType(MediaType.APPLICATION_PDF)
+                .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment().filename(name).build().toString())
+                .header("X-Content-Type-Options", "nosniff")
+                .body(new InputStreamResource(in));
+    }
+
+    /** Uploads the final PDF of an accepted paper. */
+    @PostMapping(value = "/api/submissions/{submissionId}/final/file", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public SubmissionDto uploadFinalFile(
+            @PathVariable long submissionId, @RequestPart("file") MultipartFile file) throws IOException {
+        finals.uploadFile(submissionId, file);
+        return service.view(submissionId);
+    }
+
+    /** Uploads the LaTeX sources of an accepted paper as one .zip or .tar.gz archive. */
+    @PostMapping(value = "/api/submissions/{submissionId}/final/source", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public SubmissionDto uploadFinalSource(
+            @PathVariable long submissionId, @RequestPart("file") MultipartFile file) throws IOException {
+        finals.uploadSource(submissionId, file);
+        return service.view(submissionId);
+    }
+
+    @PostMapping("/api/submissions/{submissionId}/final/submit")
+    public SubmissionDto submitFinalVersion(@PathVariable long submissionId) {
+        finals.submit(submissionId);
+        return service.view(submissionId);
+    }
+
+    @GetMapping(value = "/api/submissions/{submissionId}/final/file", produces = MediaType.APPLICATION_PDF_VALUE)
+    public ResponseEntity<InputStreamResource> downloadFinalFile(@PathVariable long submissionId) {
+        return attachment(finals.openFile(submissionId), MediaType.APPLICATION_PDF,
+                "submission-%d-final.pdf".formatted(submissionId));
+    }
+
+    @GetMapping(value = "/api/submissions/{submissionId}/final/source", produces = MediaType.APPLICATION_OCTET_STREAM_VALUE)
+    public ResponseEntity<InputStreamResource> downloadFinalSource(@PathVariable long submissionId) {
+        InputStream in = finals.openSource(submissionId);
+        return attachment(in, MediaType.APPLICATION_OCTET_STREAM,
+                "submission-%d-source.%s".formatted(submissionId, finals.sourceExtension(submissionId)));
+    }
+
+    private static ResponseEntity<InputStreamResource> attachment(InputStream in, MediaType type, String name) {
+        return ResponseEntity.ok()
+                .contentType(type)
                 .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment().filename(name).build().toString())
                 .header("X-Content-Type-Options", "nosniff")
                 .body(new InputStreamResource(in));

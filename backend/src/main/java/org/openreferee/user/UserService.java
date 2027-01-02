@@ -32,11 +32,18 @@ public class UserService {
     @Transactional
     public AppUser create(String email, String displayName, String password, boolean systemAdmin, AuditAction action) {
         Passwords.check(password);
+        return createWithHash(email, displayName, passwordEncoder.encode(password), systemAdmin, action);
+    }
+
+    /** Creates an account whose password was checked and hashed earlier, as at registration. */
+    @Transactional
+    AppUser createWithHash(String email, String displayName, String passwordHash, boolean systemAdmin,
+            AuditAction action) {
         String normalized = AppUser.normalizeEmail(email);
         if (users.existsByEmail(normalized)) {
             throw Errors.conflict("An account with this email already exists");
         }
-        AppUser user = new AppUser(normalized, displayName, passwordEncoder.encode(password));
+        AppUser user = new AppUser(normalized, displayName, passwordHash);
         user.setSystemAdmin(systemAdmin);
         users.save(user);
         audit.record(action, null, "USER", user.getId(), Map.of("email", normalized, "systemAdmin", systemAdmin));
@@ -77,7 +84,7 @@ public class UserService {
         }
         if (req.password() != null) {
             Passwords.check(req.password());
-            user.setPasswordHash(passwordEncoder.encode(req.password()));
+            user.resetPassword(passwordEncoder.encode(req.password()), java.time.Instant.now());
             changes.put("passwordReset", true);
         }
         audit.record(AuditAction.USER_UPDATED, null, "USER", userId, changes);

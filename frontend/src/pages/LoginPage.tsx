@@ -51,8 +51,12 @@ export function LoginPage() {
           Sign in
         </button>
       </form>
+      <p className="hint">
+        An account is locked after three failed attempts in a row. To reopen it, reset your password; an administrator
+        then approves the new one.
+      </p>
       <p>
-        No account yet? <Link to="/register">Register</Link>
+        <Link to="/forgot-password">Forgot your password?</Link> &middot; No account yet? <Link to="/register">Register</Link>
       </p>
     </section>
   );
