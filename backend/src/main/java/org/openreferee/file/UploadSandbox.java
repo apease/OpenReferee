@@ -9,7 +9,7 @@ import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.nio.file.attribute.PosixFilePermissions;
 import javax.imageio.ImageIO;
-import org.openreferee.common.OpenRefereeProperties;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.servlet.autoconfigure.MultipartProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -23,11 +23,17 @@ import org.springframework.context.annotation.Configuration;
 @Configuration
 public class UploadSandbox {
 
-    /** The multipart settings from {@code spring.servlet.multipart}, spooling into the sandbox. */
+    /**
+     * The multipart settings from {@code spring.servlet.multipart}, spooling into the sandbox. The
+     * servlet container asks for this while it starts, before the rest of the configuration is
+     * final, so it reads only the one setting it needs rather than binding {@code OpenRefereeProperties}
+     * early, which would freeze every other {@code openreferee.*} setting at that point.
+     */
     @Bean
-    MultipartConfigElement multipartConfigElement(OpenRefereeProperties properties, MultipartProperties multipart) {
+    MultipartConfigElement multipartConfigElement(
+            @Value("${openreferee.uploads.temp-dir:}") String tempDir, MultipartProperties multipart) {
         ImageIO.setUseCache(false);
-        Path dir = prepare(properties.uploads().tempDir());
+        Path dir = prepare(tempDir);
         return new MultipartConfigElement(dir.toString(), multipart.getMaxFileSize().toBytes(),
                 multipart.getMaxRequestSize().toBytes(), 0);
     }

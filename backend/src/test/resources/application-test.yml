@@ -15,5 +15,8 @@ openreferee:
     admin-password: admin-password-123
     admin-name: Test Administrator
   storage:
+    # TestcontainersConfig supplies the S3Mock address. This unreachable fallback makes a context
+    # that misses it fail here too, instead of quietly using a local SeaweedFS on :8333.
+    endpoint: http://localhost:1
     bucket: test-bucket
     create-bucket: true
