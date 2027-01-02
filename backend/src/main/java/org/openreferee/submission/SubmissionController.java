@@ -149,7 +149,7 @@ public class SubmissionController {
     }
 
     @PostMapping("/api/submissions/{submissionId}/final/submit")
-    public SubmissionDto submitFinalVersion(@PathVariable long submissionId) {
+    public SubmissionDto submitFinalVersion(@PathVariable long submissionId) throws IOException {
         finals.submit(submissionId);
         return service.view(submissionId);
     }

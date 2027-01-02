@@ -6,8 +6,8 @@ import jakarta.persistence.Table;
 import java.time.Instant;
 
 /**
- * The final version of an accepted paper: its PDF and, optionally, a LaTeX source archive. Once
- * submitted, its files are fixed for good (the database enforces this).
+ * The final version of an accepted paper: its PDF and its LaTeX source archive. It can be submitted
+ * only with both, and its files are then fixed for good (the database enforces both rules).
  */
 @Entity
 @Table(name = "final_version")

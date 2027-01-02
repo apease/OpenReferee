@@ -169,9 +169,10 @@ cd frontend && npm run gen:api && npm run build
 
 ## Final versions
 
-- Once an acceptance is released, the submitter uploads the final PDF and, optionally, the LaTeX
-  sources as one .zip or .tar.gz archive, then submits them; the editors are notified. Submitted
-  final versions cannot be changed.
+- Once an acceptance is released, the submitter uploads the final PDF and the LaTeX sources as
+  one .zip or .tar.gz archive, then submits them; the editors are notified. Both files are
+  required, and both are rescanned when the final version is submitted. Submitted final versions
+  cannot be changed.
 - Archives may hold only LaTeX sources, bibliographies and figures (no hidden files, programs,
   links or nested archives), up to 50 MB packed and 500 MB unpacked. Every entry is scanned and
   checked, in memory; nothing is unpacked to disk, and **the server never compiles LaTeX**.

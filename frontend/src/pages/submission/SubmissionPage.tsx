@@ -250,7 +250,7 @@ export function SubmissionPage() {
   );
 }
 
-/** The final version of an accepted paper: its PDF and an optional LaTeX source archive. */
+/** The final version of an accepted paper: its PDF and its LaTeX source archive, both required. */
 function FinalVersionPanel({
   s,
   onUpload,
@@ -267,8 +267,8 @@ function FinalVersionPanel({
       <h2>Final version</h2>
       {editable && (
         <p className="hint">
-          Upload the final PDF and, if you wrote the paper in LaTeX, its sources as one .zip or .tar.gz archive
-          (.tex, .bib, .sty, .cls and figure files; no hidden files, programs or nested archives). Every file is
+          Upload the final PDF and its LaTeX sources as one .zip or .tar.gz archive (.tex, .bib, .sty, .cls and
+          figure files; no hidden files, programs or nested archives). Both are required. Every file is
           virus-checked. The sources are kept for the editors and are never compiled on the server.
         </p>
       )}
@@ -312,9 +312,14 @@ function FinalVersionPanel({
             onUpload={(file) => onUpload("source", file)}
           />
           <div className="actions">
-            <button type="button" disabled={!f?.fileName} onClick={onSubmit}>
+            <button type="button" disabled={!f?.fileName || !f?.sourceName} onClick={onSubmit}>
               Submit final version
             </button>
+            {(!f?.fileName || !f?.sourceName) && (
+              <span className="hint">
+                {" "}Upload {!f?.fileName && !f?.sourceName ? "the PDF and the source archive" : !f?.fileName ? "the PDF" : "the source archive"} to submit.
+              </span>
+            )}
           </div>
         </>
       )}
